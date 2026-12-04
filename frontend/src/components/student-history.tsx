@@ -73,10 +73,10 @@ export function StudentHistorySection({ studentId }: { studentId: string }) {
     queryFn: () => api<UserPublic>("/auth/me"),
   });
   return (
-    <Card className="rounded-md">
+    <Card className="gap-0 rounded-2xl py-0">
       <CardContent className="space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">Historia del alumno</h2>
+          <h2 className="text-lg font-extrabold">Historia del alumno</h2>
           {can(me, "auditoria") && (
             <Link
               to="/auditoria"

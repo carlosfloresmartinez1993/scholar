@@ -95,6 +95,8 @@ from app.services.plan_change import (
     set_official_grade,
 )
 from app.services.leave import apply_leave, apply_return, leave_preview, return_proposal
+from app.services.roles import access_of
+from app.services.student_overview import student_overview
 from app.services.portal import credentials_email, grant_portal_access
 from app.services.promotion import promote_cycle
 from app.services.roster_import import normalize_date, normalize_sex, parse_roster
@@ -554,6 +556,17 @@ async def _student_in_scope(session, scope, student_id) -> Student:
     if student is None or (scope is not None and student.campus_id not in scope):
         raise HTTPException(status_code=404, detail="Alumno no encontrado")
     return student
+
+
+@router.get("/{student_id}/overview")
+async def overview_view(
+    session: SessionDep, current_user: CanStudentsRead, scope: CampusScope, student_id: uuid.UUID
+) -> dict:
+    """The ficha «de un vistazo»: grupo, avance, promedio, asistencia and — for who
+    sees Tesorería — the saldo."""
+    student = await _student_in_scope(session, scope, student_id)
+    permissions, _, _ = await access_of(session, current_user)
+    return await student_overview(session, student, with_money="tesoreria" in permissions)
 
 
 @router.get("/{student_id}/baja/preview")

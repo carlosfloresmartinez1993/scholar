@@ -11,14 +11,11 @@ import {
   CalendarDays,
   ChevronDown,
   Download,
-  Camera as CameraIcon,
   Check,
   Eye,
   FilePlus,
   FileText,
   Pencil,
-  PauseCircle,
-  PlayCircle,
   Plus,
   Printer,
   TriangleAlertIcon,
@@ -33,7 +30,6 @@ import type {
   Charge,
   ChargeConcept,
   Expediente,
-  Group,
   Institution,
   IssuedDocumentKind,
   Justification,
@@ -57,8 +53,13 @@ import { printKardex } from "@/lib/kardex-print";
 import { fetchCampusLogo } from "@/lib/campus-logo";
 import { TakeInOtherGroupDialog } from "@/components/other-group-dialogs";
 import { StudentHistorySection } from "@/components/student-history";
-import { LeaveWizard, ReturnWizard } from "@/components/leave-wizards";
-import { can } from "@/lib/teacher";
+import {
+  ACTION_TAB,
+  RelativesCard,
+  StudentHeader,
+  ThisTermCard,
+  type FichaAction,
+} from "@/components/student-ficha";
 import { downloadKardexPdf } from "@/lib/kardex-pdf";
 import { downloadKardexCsv, downloadKardexExcel, downloadKardexWord } from "@/lib/kardex-export";
 import {
@@ -108,9 +109,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
 import { PaymentDialog } from "@/components/payment-dialog";
-import { StudentAvatar } from "@/components/student-avatar";
-import { StudentPhotoDialog } from "@/components/student-photo-dialog";
-import { StudentStatusBadge } from "@/components/student-status-badge";
 import {
   Tabs,
   TabsContent,
@@ -145,9 +143,8 @@ const DETAIL_TABS = [
   "datos",
   "expediente",
   "academico",
-  "horario",
+  "asistencia",
   "cuenta",
-  "justificantes",
 ] as const;
 type DetailTab = (typeof DETAIL_TABS)[number];
 
@@ -158,7 +155,11 @@ export const Route = createFileRoute("/_auth/alumnos_/$studentId")({
   validateSearch: (
     search: Record<string, unknown>,
   ): { tab?: DetailTab; reconocer?: boolean } => ({
-    ...(DETAIL_TABS.includes(search.tab as DetailTab) ? { tab: search.tab as DetailTab } : {}),
+    ...(search.tab === "horario" || search.tab === "justificantes"
+      ? { tab: "asistencia" as DetailTab }
+      : DETAIL_TABS.includes(search.tab as DetailTab)
+        ? { tab: search.tab as DetailTab }
+        : {}),
     ...(search.reconocer === true || search.reconocer === "true" ? { reconocer: true } : {}),
   }),
 });
@@ -169,6 +170,13 @@ function AlumnoDetailPage() {
   const { studentId } = Route.useParams();
   const { tab: tabParam, reconocer } = Route.useSearch();
   const [tab, setTab] = useState<string>(tabParam ?? "datos");
+  // «Más acciones» opens the tab and asks it to open the action's dialog
+  const [action, setAction] = useState<FichaAction | null>(null);
+  const runAction = (a: FichaAction) => {
+    setTab(ACTION_TAB[a]);
+    setAction(a);
+  };
+  const actionDone = () => setAction(null);
   useEffect(() => {
     if (tabParam) setTab(tabParam);
   }, [tabParam]);
@@ -208,151 +216,51 @@ function AlumnoDetailPage() {
         Alumnos
       </div>
 
-      <IdentityHeader student={student} />
+      <StudentHeader student={student} onAction={runAction} onGoTab={setTab} />
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="datos">Resumen</TabsTrigger>
-          <TabsTrigger value="academico">Kárdex</TabsTrigger>
-          <TabsTrigger value="cuenta">Pagos</TabsTrigger>
-          <TabsTrigger value="expediente">Documentos</TabsTrigger>
-          <TabsTrigger value="horario">Horario</TabsTrigger>
-          <TabsTrigger value="justificantes">Justificantes</TabsTrigger>
+        <TabsList className="h-auto rounded-xl border bg-card p-1">
+          {(
+            [
+              ["datos", "Resumen"],
+              ["academico", "Kárdex"],
+              ["cuenta", "Pagos"],
+              ["expediente", "Documentos"],
+              ["asistencia", "Asistencia"],
+            ] as const
+          ).map(([value, label]) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="rounded-lg px-5 py-2 font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="datos" className="mt-4">
           <DatosTab student={student} />
         </TabsContent>
         <TabsContent value="expediente" className="mt-4">
-          <ExpedienteTab student={student} />
+          <ExpedienteTab student={student} action={action} onActionDone={actionDone} />
         </TabsContent>
         <TabsContent value="academico" className="mt-4">
-          <AcademicoTab student={student} openRecognition={reconocer === true} />
+          <AcademicoTab
+            student={student}
+            openRecognition={reconocer === true}
+            action={action}
+            onActionDone={actionDone}
+          />
         </TabsContent>
-        <TabsContent value="horario" className="mt-4">
+        <TabsContent value="asistencia" className="mt-4 space-y-8">
           <HorarioTab student={student} />
+          <JustificantesTab student={student} />
         </TabsContent>
         <TabsContent value="cuenta" className="mt-4">
-          <CuentaTab student={student} />
-        </TabsContent>
-        <TabsContent value="justificantes" className="mt-4">
-          <JustificantesTab student={student} />
+          <CuentaTab student={student} action={action} onActionDone={actionDone} />
         </TabsContent>
       </Tabs>
     </div>
-  );
-}
-
-// --- Identity header ---------------------------------------------------------
-
-function IdentityHeader({ student }: { student: Student }) {
-  const [photoOpen, setPhotoOpen] = useState(false);
-  const [leaveOpen, setLeaveOpen] = useState(false);
-  const [returnOpen, setReturnOpen] = useState(false);
-  const { data: me } = useQuery({
-    queryKey: queryKeys.me,
-    queryFn: () => api<UserPublic>("/auth/me"),
-  });
-  const mayEdit = can(me, "alumnos.editar");
-  const onLeave = student.status === "baja_temporal" || student.status === "baja_definitiva";
-  const [photoVersion, setPhotoVersion] = useState(0);
-  const { data: campuses } = useQuery({
-    queryKey: queryKeys.campuses,
-    queryFn: () => api<Campus[]>("/catalog/campuses"),
-  });
-  // program/plan quick fact from data this page already loads for its tabs
-  const { data: enrollments } = useQuery({
-    queryKey: queryKeys.planEnrollments(student.id),
-    queryFn: () =>
-      api<PlanEnrollment[]>(`/students/${student.id}/plan-enrollments`),
-  });
-  // current group = the active group-enrollment (latest if several)
-  // the group they really are in: the active one of the highest cuatrimestre
-  const { data: currentGroup } = useQuery({
-    queryKey: [...queryKeys.groupEnrollments(student.id), "current"],
-    queryFn: () => api<Group | null>(`/students/${student.id}/current-group`),
-  });
-  const planVersionLabels = usePlanVersionLabels();
-  const campusName =
-    campuses?.find((c) => c.id === student.campus_id)?.name ?? "—";
-  // same "current plan" as the kárdex (the inscrito one that started last)
-  const { data: kardex } = useQuery({
-    queryKey: queryKeys.studentKardex(student.id),
-    queryFn: () =>
-      api<StudentKardex>(`/grades/students/${student.id}/kardex-completo`),
-  });
-  const activePlanId =
-    kardex?.current_plan_version_id ?? enrollments?.[0]?.plan_version_id;
-  const planLabel = activePlanId ? planVersionLabels.get(activePlanId) : null;
-
-  // enrollment facts only — contact/ingreso live in the Resumen tab
-  const facts = [
-    { label: "Plantel", value: campusName },
-    { label: "Plan", value: planLabel ?? "Sin plan" },
-    { label: "Grupo", value: currentGroup?.code ?? "Sin grupo" },
-  ];
-
-  return (
-    <Card className="rounded-md border">
-      <CardContent className="flex flex-wrap items-center gap-6 p-6">
-        <div className="relative shrink-0">
-          <StudentAvatar
-            studentId={student.id}
-            name={student.full_name}
-            hasPhoto={student.has_photo || photoVersion > 0}
-            version={photoVersion}
-            className="size-28 text-4xl"
-          />
-          <button
-            type="button"
-            onClick={() => setPhotoOpen(true)}
-            aria-label="Capturar fotografía"
-            title="Capturar fotografía"
-            className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border bg-background transition-colors hover:bg-muted"
-          >
-            <CameraIcon className="size-4" />
-          </button>
-        </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl">{student.full_name}</h1>
-            <StudentStatusBadge status={student.status} />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Matrícula{" "}
-            <span data-numeric className="text-base font-bold text-foreground">
-              {student.enrollment_number}
-            </span>
-          </p>
-          <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            {facts.map((f, i) => (
-              <span key={f.label} className="flex items-center gap-x-2">
-                {i > 0 && <span aria-hidden>·</span>}
-                {f.label}{" "}
-                <span className="font-semibold text-foreground">{f.value}</span>
-              </span>
-            ))}
-          </p>
-        </div>
-        {mayEdit && student.status === "activo" && (
-          <Button variant="outline" onClick={() => setLeaveOpen(true)}>
-            <PauseCircle className="size-4" /> Dar de baja
-          </Button>
-        )}
-        {mayEdit && onLeave && (
-          <Button className="font-bold" onClick={() => setReturnOpen(true)}>
-            <PlayCircle className="size-4" /> Reingresar
-          </Button>
-        )}
-      </CardContent>
-      <LeaveWizard student={student} open={leaveOpen} onOpenChange={setLeaveOpen} />
-      <ReturnWizard student={student} open={returnOpen} onOpenChange={setReturnOpen} />
-      <StudentPhotoDialog
-        open={photoOpen}
-        onOpenChange={setPhotoOpen}
-        student={student}
-        onSaved={() => setPhotoVersion(Date.now())}
-      />
-    </Card>
   );
 }
 
@@ -404,11 +312,16 @@ function DatosTab({ student }: { student: Student }) {
     campuses?.find((c) => c.id === student.campus_id)?.name ?? "—";
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
-    <Card className="rounded-md">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="min-w-0 space-y-6">
+      <ThisTermCard studentId={student.id} />
+      <StudentHistorySection studentId={student.id} />
+    </div>
+    <div className="space-y-6">
+    <Card className="gap-0 rounded-2xl py-0">
       <CardContent className="space-y-3 p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Datos generales</h2>
+          <h2 className="text-lg font-extrabold">Datos personales</h2>
           <Button
             variant="outline"
             size="sm"
@@ -548,8 +461,9 @@ function DatosTab({ student }: { student: Student }) {
         </Dialog>
       </CardContent>
     </Card>
+    <RelativesCard studentId={student.id} />
     <PortalAccessCard student={student} />
-    <StudentHistorySection studentId={student.id} />
+    </div>
     </div>
   );
 }
@@ -592,10 +506,10 @@ function PortalAccessCard({ student }: { student: Student }) {
 
   const active = !!status?.active;
   return (
-    <Card className="rounded-md">
+    <Card className="gap-0 rounded-2xl py-0">
       <CardContent className="space-y-3 p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Acceso a la plataforma</h2>
+          <h2 className="text-lg font-extrabold">Portal del alumno</h2>
           <span
             className={
               active
@@ -656,7 +570,15 @@ function PortalAccessCard({ student }: { student: Student }) {
 
 // --- Expediente --------------------------------------------------------------
 
-function ExpedienteTab({ student }: { student: Student }) {
+function ExpedienteTab({
+  student,
+  action,
+  onActionDone,
+}: {
+  student: Student;
+  action: FichaAction | null;
+  onActionDone: () => void;
+}) {
   const queryClient = useQueryClient();
   const { data: expediente, isLoading, error } = useQuery({
     queryKey: queryKeys.expediente(student.id),
@@ -669,6 +591,12 @@ function ExpedienteTab({ student }: { student: Student }) {
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
+  useEffect(() => {
+    if (action === "emitir") setIssueOpen(true);
+    else if (action === "subir") setUploadOpen(true);
+    else return;
+    onActionDone();
+  }, [action, onActionDone]);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
@@ -1231,9 +1159,13 @@ function usePlanVersionLabels(): Map<string, string> {
 function AcademicoTab({
   student,
   openRecognition = false,
+  action,
+  onActionDone,
 }: {
   student: Student;
   openRecognition?: boolean;
+  action: FichaAction | null;
+  onActionDone: () => void;
 }) {
   const navigate = useNavigate();
   const planVersionLabels = usePlanVersionLabels();
@@ -1258,6 +1190,14 @@ function AcademicoTab({
   const [changingRvoe, setChangingRvoe] = useState(false);
   const [recognizing, setRecognizing] = useState(openRecognition);
   const [reverting, setReverting] = useState(false);
+  const [printRequested, setPrintRequested] = useState(false);
+  useEffect(() => {
+    if (action === "rvoe") setChangingRvoe(true);
+    else if (action === "reconocer") setRecognizing(true);
+    else if (action === "imprimir") setPrintRequested(true);
+    else return;
+    onActionDone();
+  }, [action, onActionDone]);
   const { data: kardex, isLoading: loadingKardex } = useQuery({
     queryKey: queryKeys.studentKardex(student.id, programId),
     queryFn: () =>
@@ -1283,6 +1223,14 @@ function AcademicoTab({
       : null;
 
   const termName = (id: string) => terms?.find((t) => t.id === id)?.name ?? "—";
+
+  // «Imprimir kárdex» from «Más acciones»: print once the kárdex is loaded
+  useEffect(() => {
+    if (!printRequested || !kardex || !currentPlanId) return;
+    setPrintRequested(false);
+    void kardexPrintData().then((data) => data && printKardex(data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [printRequested, kardex, currentPlanId]);
 
   // The plan enrollment is created by enrolling into a group (Grupos or
   // Inscripciones); there is no standalone "inscribir a plan" here on purpose.
@@ -1786,7 +1734,15 @@ function KardexTable({ kardex, studentId }: { kardex: StudentKardex; studentId: 
 
 // --- Estado de cuenta -------------------------------------------------------------
 
-function CuentaTab({ student }: { student: Student }) {
+function CuentaTab({
+  student,
+  action,
+  onActionDone,
+}: {
+  student: Student;
+  action: FichaAction | null;
+  onActionDone: () => void;
+}) {
   const queryClient = useQueryClient();
   const { data: statement, isLoading, error } = useQuery({
     queryKey: queryKeys.statement(student.id),
@@ -1826,6 +1782,14 @@ function CuentaTab({ student }: { student: Student }) {
   const [chargeOpen, setChargeOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [becaOpen, setBecaOpen] = useState(false);
+  useEffect(() => {
+    if (action === "pago") setPaymentOpen(true);
+    else if (action === "cargo") setChargeOpen(true);
+    else if (action === "plan_pagos") setPlanOpen(true);
+    else if (action === "beca") setBecaOpen(true);
+    else return;
+    onActionDone();
+  }, [action, onActionDone]);
   const [cancellingPayment, setCancellingPayment] = useState<string | null>(
     null,
   );
