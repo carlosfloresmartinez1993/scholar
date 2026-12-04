@@ -117,8 +117,10 @@ export function LeaveWizard({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Dar de baja a {student.full_name}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription asChild>
+            <div>
             <Steps labels={["Tipo y motivo", "Qué va a pasar"]} current={step} />
+            </div>
           </DialogDescription>
         </DialogHeader>
 
@@ -349,8 +351,10 @@ export function ReturnWizard({
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Reingreso de {student.full_name}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription asChild>
+            <div>
             <Steps labels={["Dónde se quedó", "Grupo y materias", "Confirmar"]} current={step} />
+            </div>
           </DialogDescription>
         </DialogHeader>
 

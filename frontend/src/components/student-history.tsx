@@ -2,6 +2,7 @@
 // happened with them, in order — ingreso, cuatrimestres, bajas, reingresos,
 // cambios de RVOE, reconocimientos and corrections.
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowRightLeft,
   BadgeCheck,
@@ -17,6 +18,9 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { api } from "@/api/client";
+import { queryKeys } from "@/api/query-keys";
+import type { UserPublic } from "@/api/types";
+import { can } from "@/lib/teacher";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
@@ -64,10 +68,25 @@ export function StudentHistorySection({ studentId }: { studentId: string }) {
     queryKey: ["student-history", studentId],
     queryFn: () => api<StudentHistory>(`/students/${studentId}/history`),
   });
+  const { data: me } = useQuery({
+    queryKey: queryKeys.me,
+    queryFn: () => api<UserPublic>("/auth/me"),
+  });
   return (
     <Card className="rounded-md">
       <CardContent className="space-y-4 p-6">
-        <h2 className="text-lg font-bold">Historia del alumno</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">Historia del alumno</h2>
+          {can(me, "auditoria") && (
+            <Link
+              to="/auditoria"
+              search={{ alumno: studentId }}
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              Ver todos sus movimientos en Auditoría
+            </Link>
+          )}
+        </div>
         {isLoading || !data ? (
           <Skeleton className="h-32 w-full" />
         ) : (
