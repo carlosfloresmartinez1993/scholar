@@ -17,14 +17,14 @@ import { Input } from "@/components/ui/input";
 const ACTIONS = [
   { label: "Inicio", to: "/", hint: "Página" },
   { label: "Alumnos", to: "/alumnos", hint: "Página" },
-  { label: "Programas", to: "/programas", hint: "Página" },
+  { label: "Carreras", to: "/programas", hint: "Página" },
   { label: "Grupos", to: "/grupos", hint: "Página" },
   { label: "Egresados", to: "/egresados", hint: "Página" },
   { label: "Capturar calificaciones", to: "/calificaciones", hint: "Acción" },
   { label: "Asistencias", to: "/asistencias", hint: "Página" },
   { label: "Cobrar / Caja", to: "/tesoreria", hint: "Acción" },
   { label: "Inscribir alumno", to: "/inscripciones", hint: "Acción" },
-  { label: "Periodos", to: "/periodos", hint: "Página" },
+  { label: "Ciclos escolares", to: "/periodos", hint: "Página" },
   { label: "Planteles", to: "/planteles", hint: "Página" },
   { label: "Profesores", to: "/profesores", hint: "Página" },
   { label: "Roles", to: "/roles", hint: "Página" },
@@ -146,7 +146,7 @@ export function CommandPalette({
         list.push({
           key: `program:${p.id}`,
           label: p.name,
-          hint: `Programa · ${p.code}`,
+          hint: `Carrera · ${p.code}`,
           run: () => {
             close();
             navigate({ to: "/programas" });

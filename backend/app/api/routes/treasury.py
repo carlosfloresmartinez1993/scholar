@@ -115,7 +115,7 @@ async def update_concept(
     changes = body.model_dump(exclude_unset=True)
     if changes.get("program_id") is not None:
         if await session.get(Program, changes["program_id"]) is None:
-            raise HTTPException(status_code=404, detail="Programa no encontrado")
+            raise HTTPException(status_code=404, detail="Carrera no encontrada")
     for k, v in changes.items():
         setattr(concept, k, v)
     session.add(concept)
@@ -231,7 +231,7 @@ async def generate_group_charges(
     ) is None:
         raise HTTPException(
             status_code=409,
-            detail="Configura el concepto de colegiatura (tabulador) de este programa/modalidad",
+            detail="Configura el concepto de colegiatura (tabulador) de esta carrera/modalidad",
         )
     enrollments = (
         await session.exec(

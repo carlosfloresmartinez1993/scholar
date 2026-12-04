@@ -64,7 +64,7 @@ def _subjects_line(counts: dict) -> str:
     if counts.get("cursando"):
         parts.append(f"{counts['cursando']} en curso")
     if counts.get("baja"):
-        parts.append(_plural(counts["baja"], "retirada"))
+        parts.append(f'{counts["baja"]} dada{"" if counts["baja"] == 1 else "s"} de baja')
     return " · ".join(parts) or "sin materias"
 
 

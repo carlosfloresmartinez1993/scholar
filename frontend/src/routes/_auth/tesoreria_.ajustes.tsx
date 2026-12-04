@@ -161,7 +161,7 @@ function ConceptosSection() {
               <TableHead>Nombre</TableHead>
               <TableHead>Tipo</TableHead>
               <TableHead>Importe</TableHead>
-              <TableHead>Programa</TableHead>
+              <TableHead>Carrera</TableHead>
               <TableHead>Modalidad</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="w-12" />
@@ -290,7 +290,7 @@ function ConceptosSection() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label>Programa (opcional)</Label>
+                <Label>Carrera (opcional)</Label>
                 <Select
                   value={form.program_id}
                   onValueChange={(v) => setForm({ ...form, program_id: v })}
@@ -299,7 +299,7 @@ function ConceptosSection() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>Todos los programas</SelectItem>
+                    <SelectItem value={NONE}>Todas las carreras</SelectItem>
                     {programs?.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.name}

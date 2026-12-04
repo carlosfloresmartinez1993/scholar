@@ -53,7 +53,7 @@ const STYLE = `
   .foot { margin-top: 18px; font-size: 10px; color: #555; }
 `;
 
-// columns after Asignatura are numeric except the last (Estatus)
+// columns after Materia are numeric except the last (Estatus)
 // Créd. and the grade columns (CF, E1, [E2], EQ, REV, CONV) are right-aligned
 const isNumeric = (i: number, gradeCols: number) => i === 2 || (i >= 5 && i < 5 + gradeCols);
 

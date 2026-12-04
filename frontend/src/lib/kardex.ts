@@ -79,7 +79,7 @@ export const showOrigin = (kardex: StudentKardex) => kardex.rows.some((r) => r.o
 
 export function kardexHeaders(withE2: boolean, withOrigin = false): string[] {
   return [
-    "Clave", "Asignatura", "Créd.", "Ciclo", "Grupo", "CF", "E1",
+    "Clave", "Materia", "Créd.", "Ciclo", "Grupo", "CF", "E1",
     ...(withE2 ? ["E2"] : []),
     ...RECOGNITION_COLUMNS.map((c) => c.label),
     ...(withOrigin ? ["Origen"] : []),
@@ -99,7 +99,7 @@ export function kardexCells(r: StudentKardexRow, withE2: boolean, withOrigin = f
 }
 
 // lo cursado bajo RVOE anteriores, para el respaldo impreso
-export const PREVIOUS_HEADERS = ["Clave", "Asignatura", "Cuatri.", "Ciclo", "Grupo", "Calif.", "Estatus"];
+export const PREVIOUS_HEADERS = ["Clave", "Materia", "Cuatri.", "Ciclo", "Grupo", "Calif.", "Estatus"];
 
 export const previousCells = (r: StudentKardexRow): string[] => [
   r.code, r.name, String(r.period_number), r.term_name ?? "", r.group_code ?? "",

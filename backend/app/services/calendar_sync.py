@@ -208,7 +208,7 @@ async def groups_preview(session: AsyncSession, term: Term) -> dict:
     if term.calendar_term_id is None:
         raise HTTPException(
             status_code=409,
-            detail="Este ciclo no viene del calendario: impórtalo desde Periodos para traer sus grupos",
+            detail="Este ciclo no viene del calendario: impórtalo desde Ciclos escolares para traer sus grupos",
         )
     programs = {
         str(p.calendar_program_id): p
@@ -296,7 +296,7 @@ async def import_groups(session: AsyncSession, user, term: Term, items: list[dic
             result["skipped"].append({"code": code, "reason": "Plan de estudios no encontrado"})
             continue
         if item["period_number"] > plan.periods_count:
-            result["skipped"].append({"code": code, "reason": f"El plan tiene {plan.periods_count} periodos"})
+            result["skipped"].append({"code": code, "reason": f"El plan tiene {plan.periods_count} cuatrimestres"})
             continue
         try:
             rvoe = await require_operable_rvoe(session, plan.id)

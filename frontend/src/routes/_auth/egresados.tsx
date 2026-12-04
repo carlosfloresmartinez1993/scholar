@@ -148,11 +148,11 @@ function EgresadosPage() {
         </Button>
 
         <Select value={termId} onValueChange={setTermId}>
-          <SelectTrigger className="w-48" aria-label="Filtrar por periodo">
+          <SelectTrigger className="w-48" aria-label="Filtrar por ciclo escolar">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Todos los periodos</SelectItem>
+            <SelectItem value={ALL}>Todos los ciclos escolares</SelectItem>
             {terms?.map((t) => (
               <SelectItem key={t.id} value={t.id}>
                 {t.name}
@@ -162,11 +162,11 @@ function EgresadosPage() {
         </Select>
 
         <Select value={programId} onValueChange={setProgramId}>
-          <SelectTrigger className="w-56" aria-label="Filtrar por programa">
+          <SelectTrigger className="w-56" aria-label="Filtrar por carrera">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Todos los programas</SelectItem>
+            <SelectItem value={ALL}>Todas las carreras</SelectItem>
             {programs?.map((p) => (
               <SelectItem key={p.id} value={p.id}>
                 {p.name}
@@ -211,8 +211,8 @@ function EgresadosPage() {
                 <TableHead className="w-14" aria-label="Fotografía" />
                 <TableHead>Matrícula</TableHead>
                 <TableHead>Nombre</TableHead>
-                <TableHead>Programa</TableHead>
-                <TableHead>Periodo de egreso</TableHead>
+                <TableHead>Carrera</TableHead>
+                <TableHead>Ciclo de egreso</TableHead>
                 <TableHead>Plantel</TableHead>
                 <TableHead>Titulación</TableHead>
               </TableRow>
@@ -266,7 +266,7 @@ function EgresadosPage() {
                         </span>
                       </>
                     ) : (
-                      <span className="italic">Sin periodo</span>
+                      <span className="italic">Sin ciclo escolar</span>
                     )}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
@@ -324,7 +324,7 @@ function PorPeriodo({ stats }: { stats: AlumniStats }) {
   const max = Math.max(...stats.by_term.map((b) => b.egresados), 1);
   return (
     <section className="space-y-2">
-      <h2 className="text-xl font-bold">Por periodo</h2>
+      <h2 className="text-xl font-bold">Por ciclo escolar</h2>
       <Card className="rounded-md">
         <CardContent className="space-y-2 p-5">
           {stats.by_term.map((b) => (

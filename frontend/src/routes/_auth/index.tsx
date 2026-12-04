@@ -85,7 +85,7 @@ function InicioPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {stats?.term
               ? `Ciclo en curso: ${stats.term.name}`
-              : "No hay un ciclo abierto — cree uno en «Periodos»."}
+              : "No hay un ciclo abierto — cree uno en «Ciclos escolares»."}
             {stats?.prev_term && (
               <span> · comparado con {stats.prev_term.name}</span>
             )}
@@ -503,7 +503,7 @@ const ENTITY_LABELS: Record<string, string> = {
   charge_concept: "Concepto de cobro",
   payment_plan: "Plan de pagos",
   scholarship: "Beca",
-  program: "Programa",
+  program: "Carrera",
   campus: "Plantel",
   institution: "Institución",
   rvoe: "RVOE",
@@ -521,8 +521,8 @@ const ENTITY_LABELS: Record<string, string> = {
   document: "Documento",
   doc_requirement: "Requisito",
   student_document: "Documento de alumno",
-  teacher_document: "Documento docente",
-  teacher_profile: "Expediente docente",
+  teacher_document: "Documento de profesor",
+  teacher_profile: "Expediente de profesor",
   evaluation_component: "Componente de evaluación",
   regulation: "Reglamento",
   fiscal_profile: "Perfil fiscal",
@@ -706,7 +706,7 @@ function WorkQueue({
             {
               to: "/grupos",
               count: p?.groups_without_teacher ?? 0,
-              label: "Materias sin docente asignado",
+              label: "Materias sin profesor asignado",
               icon: UserRoundX,
             },
           ].filter((i) => i.count > 0);

@@ -785,13 +785,13 @@ function EnrollmentWizard() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label="Programa *" id="w-prog">
+                <Field label="Carrera *" id="w-prog">
                   <Select value={data.programId}
                     onValueChange={(v) =>
                       set({ programId: v, rvoeId: "", planVersionId: "", groupId: "" })
                     }>
                     <SelectTrigger id="w-prog" className="w-full">
-                      <SelectValue placeholder="Seleccione un programa" />
+                      <SelectValue placeholder="Seleccione una carrera" />
                     </SelectTrigger>
                     <SelectContent>
                       {programs?.map((p) => (
@@ -926,7 +926,7 @@ function EnrollmentWizard() {
                     <SummaryRow label="CURP" value={data.curp || "—"} mono />
                     <SummaryRow label="Ciclo" value={termName} />
                     <SummaryRow label="Plantel" value={campusName} />
-                    <SummaryRow label="Programa" value={programName} />
+                    <SummaryRow label="Carrera" value={programName} />
                     <SummaryRow label="Plan" value={`Plan ${planLabel}`} />
                     <SummaryRow label="Grupo" value={groupCode} />
                     <SummaryRow label="Email" value={data.email.trim() || "—"} />
@@ -1181,7 +1181,7 @@ function BulkTab() {
         <EmptyState
           icon={ClipboardList}
           title="Seleccione un grupo"
-          description="Elija el ciclo y el grupo al que inscribirá a los alumnos. El campus se toma del grupo."
+          description="Elija el ciclo y el grupo al que inscribirá a los alumnos. El plantel se toma del grupo."
         />
       ) : (
         <BulkIntake

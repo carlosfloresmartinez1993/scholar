@@ -406,7 +406,7 @@ function DatosTab({ student }: { student: Student }) {
         <DetailRow label="Matrícula" value={student.enrollment_number} />
         <DetailRow label="Email" value={student.email || "—"} />
         <DetailRow label="Teléfono" value={student.phone || "—"} />
-        <DetailRow label="Campus" value={campusName} />
+        <DetailRow label="Plantel" value={campusName} />
         <DetailRow
           label="Tipo de ingreso"
           value={ADMISSION_TYPE_LABELS[student.admission_type]}
@@ -463,7 +463,7 @@ function DatosTab({ student }: { student: Student }) {
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label>Campus</Label>
+                <Label>Plantel</Label>
                 <Select
                   value={form.campus_id}
                   onValueChange={(v) => setForm({ ...form, campus_id: v })}
@@ -1567,7 +1567,7 @@ function KardexTable({ kardex, studentId }: { kardex: StudentKardex; studentId: 
         <TableHeader>
           <TableRow>
             <TableHead>Clave</TableHead>
-            <TableHead>Asignatura</TableHead>
+            <TableHead>Materia</TableHead>
             <TableHead className="text-right">Créd.</TableHead>
             <TableHead>Ciclo</TableHead>
             <TableHead>Grupo</TableHead>
@@ -2791,7 +2791,7 @@ function JustificantesTab({ student }: { student: Student }) {
           <TableHeader>
             <TableRow>
               <TableHead>Motivo</TableHead>
-              <TableHead>Periodo</TableHead>
+              <TableHead>Fechas</TableHead>
               <TableHead>Evidencia</TableHead>
               <TableHead>Estatus</TableHead>
               <TableHead>Notas de revisión</TableHead>

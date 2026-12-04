@@ -154,7 +154,7 @@ function PeriodosPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl">Periodos</h1>
+        <h1 className="text-3xl">Ciclos escolares</h1>
         <div className="flex items-center gap-2">
           <ImportTermsButton />
           <Button onClick={openCreate} className="font-bold">
@@ -402,7 +402,7 @@ function ImportTermsButton() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.terms });
       queryClient.invalidateQueries({ queryKey: queryKeys.calendarTerms });
-      toast.success("Periodo importado del calendario");
+      toast.success("Ciclo escolar importado del calendario");
     },
     onError: (e) =>
       toast.error(e instanceof ApiError ? e.message : "Error al importar"),

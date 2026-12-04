@@ -93,7 +93,7 @@ const NAV_GROUPS = [
       {
         to: "/inscripciones", label: "Inscripciones", icon: ClipboardList, perm: "inscripciones",
       },
-      { to: "/programas", label: "Programas", icon: Landmark, perm: "programas" },
+      { to: "/programas", label: "Carreras", icon: Landmark, perm: "programas" },
       { to: "/grupos", label: "Grupos", icon: Users, perm: "grupos" },
       { to: "/egresados", label: "Egresados", icon: Award, perm: "egresados" },
     ],
@@ -115,7 +115,7 @@ const NAV_GROUPS = [
         icon: BarChart3,
         perm: "reportes",
       },
-      { to: "/periodos", label: "Periodos", icon: CalendarRange, perm: "periodos" },
+      { to: "/periodos", label: "Ciclos escolares", icon: CalendarRange, perm: "periodos" },
       {
         to: "/planteles", label: "Planteles", icon: Building2, perm: "planteles",
       },

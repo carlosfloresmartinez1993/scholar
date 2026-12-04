@@ -179,19 +179,19 @@ async def promote_cycle(
             # passed the source period? the reglamento allows a few failed ones
             wanted = required.get(source_group.id)
             if not wanted:
-                skipped.append({**info, "reason": "no acreditó el periodo"})
+                skipped.append({**info, "reason": "no acreditó el cuatrimestre"})
                 continue
             missing = wanted - settled.get(student.id, set())
             failed_here = missing & failed.get(student.id, set())
             ungraded = missing - failed_here
             limit = allowed_failed.get(term.institution_id, 0)
             if ungraded:
-                skipped.append({**info, "reason": f"no acreditó el periodo: {len(ungraded)} materia(s) sin calificación (en curso o de baja)"})
+                skipped.append({**info, "reason": f"no acreditó el cuatrimestre: {len(ungraded)} materia(s) sin calificación (en curso o de baja)"})
                 continue
             if len(failed_here) > limit:
                 skipped.append({
                     **info,
-                    "reason": f"no acreditó el periodo: reprobó {len(failed_here)} (se permiten {limit})",
+                    "reason": f"no acreditó el cuatrimestre: reprobó {len(failed_here)} (se permiten {limit})",
                 })
                 continue
             # the next cuatrimestre's subjects, minus what is passed and what seriación blocks

@@ -184,7 +184,7 @@ function GruposPage() {
         <EmptyState
           icon={Users}
           title="Seleccione un ciclo"
-          description="Cree un ciclo en «Periodos» y selecciónelo para administrar sus grupos."
+          description="Cree un ciclo en «Ciclos escolares» y selecciónelo para administrar sus grupos."
         />
       ) : (
         <div className="rounded-md border bg-card">
@@ -193,8 +193,8 @@ function GruposPage() {
               <TableRow>
                 <TableHead>Código</TableHead>
                 <TableHead>Plan de estudios</TableHead>
-                <TableHead>Campus</TableHead>
-                <TableHead>Periodo</TableHead>
+                <TableHead>Plantel</TableHead>
+                <TableHead>Cuatrimestre</TableHead>
                 <TableHead>Estado</TableHead>
               </TableRow>
             </TableHeader>
@@ -266,7 +266,7 @@ function GruposPage() {
   );
 }
 
-// --- Cycle promotion (reinscripción) -----------------------------------------
+// --- Cycle promotion -----------------------------------------
 
 function PromoteCycleDialog({
   open,
@@ -307,7 +307,7 @@ function PromoteCycleDialog({
           <DialogTitle>Promoción de ciclo</DialogTitle>
           <DialogDescription>
             Mueve a los alumnos que acreditaron y continúan al grupo del siguiente
-            cuatrimestre y genera su reinscripción. Normalmente se ejecuta de forma
+            cuatrimestre y les genera el cargo de reinscripción. Normalmente se ejecuta de forma
             automática antes de cada cuatrimestre; esta es una vista previa y
             ejecución manual.
           </DialogDescription>
@@ -581,7 +581,7 @@ function CreateGroupDialog({
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="g-period">Periodo (cuatrimestre)</Label>
+              <Label htmlFor="g-period">Cuatrimestre</Label>
               <Input
                 id="g-period"
                 type="number"
@@ -612,8 +612,7 @@ function CreateGroupDialog({
             {campusChoice && planOptions.length === 0 && (
               <p className="text-xs text-destructive">
                 Este plantel no tiene planes con RVOE. Registra el RVOE de la carrera
-                en este plantel (o márcalo en «También se imparte en») desde Programas
-                académicos.
+                en este plantel (o márcalo en «También se imparte en») desde Carreras.
               </p>
             )}
           </div>
@@ -923,7 +922,7 @@ function GroupDetail({
             <TableHeader>
               <TableRow>
                 <TableHead>Materia</TableHead>
-                <TableHead className="w-56">Docente</TableHead>
+                <TableHead className="w-56">Profesor</TableHead>
                 <TableHead className="w-72">Horario</TableHead>
               </TableRow>
             </TableHeader>
@@ -1240,7 +1239,7 @@ function GroupSubjectRow({
           }
           disabled={save.isPending}
         >
-          <SelectTrigger className="w-full" aria-label="Docente">
+          <SelectTrigger className="w-full" aria-label="Profesor">
             <SelectValue placeholder="Sin asignar" />
           </SelectTrigger>
           <SelectContent>
@@ -1328,7 +1327,7 @@ function GroupSubjectDialog({
   const subjectOptions = planSubjects.map((s) => ({
     value: s.id,
     label: `${s.code} — ${s.name}`,
-    hint: `Periodo ${s.period_number}`,
+    hint: `Cuatrimestre ${s.period_number}`,
   }));
   const teacherOptions = [
     { value: NONE, label: "Sin asignar" },
@@ -1360,7 +1359,7 @@ function GroupSubjectDialog({
             />
           </div>
           <div className="grid gap-2">
-            <Label>Docente</Label>
+            <Label>Profesor</Label>
             <SearchableSelect
               value={form.teacher_user_id ?? NONE}
               onChange={(v) => setForm({ ...form, teacher_user_id: v })}

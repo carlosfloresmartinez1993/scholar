@@ -227,7 +227,7 @@ export function downloadKardexCsv(d: KardexPrintData) {
     ["Matrícula", d.enrollmentNumber],
     ["Plan vigente", d.planLabel],
     [],
-    ["Periodo", ...headers],
+    ["Cuatrimestre", ...headers],
     ...sections.flatMap((s) => s.rows.map((cells) => [s.heading, ...cells])),
   ];
   // BOM so Excel reads the accents right

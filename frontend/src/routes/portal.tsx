@@ -214,14 +214,14 @@ function ResumenTab({ me }: { me: PortalMe }) {
       <Card className="rounded-md border">
         <CardContent className="space-y-3 p-6">
           <h2 className="text-lg font-bold">Inscripción</h2>
-          <Row label="Programa" value={me.plan?.program ?? "—"} />
+          <Row label="Carrera" value={me.plan?.program ?? "—"} />
           <Row label="Plan de estudios" value={me.plan?.plan_label ?? "—"} />
           <Row label="RVOE" value={me.plan?.rvoe ?? "—"} />
           <Row
             label="Grupo"
             value={
               me.group
-                ? `${me.group.code} · ${me.group.term} · Periodo ${me.group.period_number}`
+                ? `${me.group.code} · ${me.group.term} · Cuatrimestre ${me.group.period_number}`
                 : "Sin grupo activo"
             }
           />
@@ -277,7 +277,7 @@ function KardexTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Periodo</TableHead>
+              <TableHead>Cuatrimestre</TableHead>
               <TableHead>Clave</TableHead>
               <TableHead>Materia</TableHead>
               <TableHead>Créditos</TableHead>

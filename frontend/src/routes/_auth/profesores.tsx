@@ -370,7 +370,7 @@ function TeacherDialog({
           <DialogDescription>
             {teacher
               ? "Datos de acceso y expediente del profesor."
-              : "Se crea su cuenta de docente y le llega por correo su usuario y contraseña."}
+              : "Se crea su cuenta de profesor y le llega por correo su usuario y contraseña."}
           </DialogDescription>
         </DialogHeader>
         <form

@@ -212,7 +212,7 @@ function GradeGridSection({ groupSubjectId }: { groupSubjectId: string }) {
     return (
       <p className="rounded-md border border-amber-400/60 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
         La materia no tiene componentes de evaluación configurados. Defínalos en
-        «Programas» para poder capturar.
+        «Carreras» para poder capturar.
       </p>
     );
   }

@@ -144,7 +144,7 @@ function ProgramasPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl">Programas académicos</h1>
+        <h1 className="text-3xl">Carreras</h1>
         <div className="flex flex-wrap items-center gap-2">
           <EducationLevelsButton />
           <CalendarProgramsImportButton />
@@ -218,7 +218,7 @@ function ProgramasPage() {
                   className="py-10 text-center text-muted-foreground"
                 >
                   <div className="flex flex-col items-center gap-3">
-                    <span>Sin programas registrados</span>
+                    <span>Sin carreras registradas</span>
                     <ProgramDialogButton
                       onCreated={(p) => {
                         setProgramId(p.id);
@@ -322,7 +322,7 @@ function ProgramCalendarLink({ program }: { program: Program }) {
               disabled={link.isPending}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Vincular programa del calendario" />
+                <SelectValue placeholder="Vincular carrera del calendario" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>Sin vincular</SelectItem>
@@ -365,7 +365,7 @@ function ProgramDialogButton({
       }),
     onSuccess: (program) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs });
-      toast.success("Programa creado");
+      toast.success("Carrera creada");
       setOpen(false);
       onCreated?.(program);
     },
@@ -382,12 +382,12 @@ function ProgramDialogButton({
           setOpen(true);
         }}
       >
-        <Plus className="size-4" /> Nuevo programa
+        <Plus className="size-4" /> Nueva carrera
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Nuevo programa</DialogTitle>
+            <DialogTitle>Nueva carrera</DialogTitle>
           </DialogHeader>
           <form
             className="grid gap-4"
@@ -614,7 +614,7 @@ function RvoeSection({
               <TableHead>Acuerdo</TableHead>
               <TableHead>Autoridad</TableHead>
               <TableHead>Modalidad</TableHead>
-              <TableHead>Campus</TableHead>
+              <TableHead>Plantel</TableHead>
               <TableHead>Expedición</TableHead>
               <TableHead>Vigencia</TableHead>
               <TableHead>Estatus</TableHead>
@@ -693,7 +693,7 @@ function RvoeSection({
                   colSpan={8}
                   className="py-8 text-center text-muted-foreground"
                 >
-                  Este programa aún no tiene RVOE registrado
+                  Esta carrera aún no tiene RVOE registrado
                 </TableCell>
               </TableRow>
             )}
@@ -793,7 +793,7 @@ function RvoeSection({
                   }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Seleccione un campus" />
+                    <SelectValue placeholder="Seleccione un plantel" />
                   </SelectTrigger>
                   <SelectContent>
                     {campuses?.map((c) => (
@@ -1243,7 +1243,7 @@ function SubjectsSection({ planVersionId }: { planVersionId: string }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Periodo</TableHead>
+              <TableHead>Cuatrimestre</TableHead>
               <TableHead>Clave</TableHead>
               <TableHead>Nombre</TableHead>
               <TableHead>Créditos</TableHead>
@@ -1354,7 +1354,7 @@ function SubjectsSection({ planVersionId }: { planVersionId: string }) {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="s-period">Periodo</Label>
+                <Label htmlFor="s-period">Cuatrimestre</Label>
                 <Input
                   id="s-period"
                   type="number"

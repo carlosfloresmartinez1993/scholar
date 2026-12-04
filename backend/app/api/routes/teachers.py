@@ -53,7 +53,7 @@ class TeacherUpdate(SQLModel):
 
 def _access_email(name: str, email: str, password: str) -> dict:
     return {
-        "subject": "Tu acceso como docente — INUE Escolar",
+        "subject": "Tu acceso como profesor — INUE Escolar",
         "html": (
             f"<p>Hola {html.escape(name)},</p>"
             "<p>Se creó tu acceso a INUE Escolar para pasar lista y capturar calificaciones.</p>"

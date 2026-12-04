@@ -348,7 +348,7 @@ function RoleDialog({
               <span>
                 <span className="font-medium">Solo sus materias</span>
                 <span className="block text-muted-foreground">
-                  Como un docente: en Calificaciones y Asistencias solo ve los grupos y materias que
+                  Como un profesor: en Calificaciones y Asistencias solo ve los grupos y materias que
                   tiene asignados, y no entra a datos generales de alumnos.
                 </span>
               </span>

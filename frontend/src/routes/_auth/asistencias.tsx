@@ -426,7 +426,7 @@ function JustificationsSection() {
             <TableRow>
               <TableHead>Alumno</TableHead>
               <TableHead>Motivo</TableHead>
-              <TableHead>Periodo</TableHead>
+              <TableHead>Fechas</TableHead>
               <TableHead>Evidencia</TableHead>
               <TableHead className="w-52" />
             </TableRow>

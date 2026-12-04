@@ -381,7 +381,7 @@ async def upsert_teacher_profile(
 ) -> TeacherProfilePublic:
     user = await session.get(User, body.user_id)
     if user is None or user.role != UserRole.docente:
-        raise HTTPException(status_code=400, detail="El usuario no es docente")
+        raise HTTPException(status_code=400, detail="El usuario no es profesor")
     profile = (
         await session.exec(select(TeacherProfile).where(TeacherProfile.user_id == body.user_id))
     ).first()
@@ -408,7 +408,7 @@ async def upload_teacher_document(
 ) -> TeacherDocumentPublic:
     profile = await session.get(TeacherProfile, profile_id)
     if profile is None:
-        raise HTTPException(status_code=404, detail="Expediente docente no encontrado")
+        raise HTTPException(status_code=404, detail="Expediente del profesor no encontrado")
     path = await save_upload(file, f"teachers/{profile_id}")
     document = TeacherDocument(
         teacher_profile_id=profile_id,

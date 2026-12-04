@@ -168,7 +168,7 @@ async def upload_campus_logo(
     """The logo that goes on top of the kárdex of this campus' students."""
     campus = await session.get(Campus, campus_id)
     if campus is None:
-        raise HTTPException(status_code=404, detail="Campus no encontrado")
+        raise HTTPException(status_code=404, detail="Plantel no encontrado")
     path = await save_upload(
         file, "campus-logos", allowed_types=LOGO_TYPES, max_bytes=LOGO_MAX_BYTES,
         type_error_detail="El logo debe ser PNG o JPG",
@@ -199,7 +199,7 @@ async def delete_campus_logo(
 ) -> CampusPublic:
     campus = await session.get(Campus, campus_id)
     if campus is None:
-        raise HTTPException(status_code=404, detail="Campus no encontrado")
+        raise HTTPException(status_code=404, detail="Plantel no encontrado")
     old = campus.logo_path
     campus.logo_path = campus.logo_content_type = campus.logo_updated_at = None
     session.add(campus)
@@ -218,14 +218,14 @@ async def update_campus(
 ) -> CampusPublic:
     campus = await session.get(Campus, campus_id)
     if campus is None:
-        raise HTTPException(status_code=404, detail="Campus no encontrado")
+        raise HTTPException(status_code=404, detail="Plantel no encontrado")
     data = body.model_dump(exclude_unset=True)
     # reject a link to a campus that doesn't exist in the calendar registry
     # (null clears the link and skips the check)
     if data.get("calendar_campus_id") is not None:
         valid = {c["id"] for c in await calendar.get_campuses()}
         if str(data["calendar_campus_id"]) not in valid:
-            raise HTTPException(status_code=422, detail="Campus del calendario no encontrado")
+            raise HTTPException(status_code=422, detail="Plantel del calendario no encontrado")
     if data.get("name") is not None:
         data["name"] = data["name"].strip()
         if not data["name"]:
@@ -377,7 +377,7 @@ async def update_program(
 ) -> ProgramPublic:
     program = await session.get(Program, program_id)
     if program is None:
-        raise HTTPException(status_code=404, detail="Programa no encontrado")
+        raise HTTPException(status_code=404, detail="Carrera no encontrada")
     changes = body.model_dump(exclude_unset=True)
     if changes.get("level") is not None and changes["level"] != program.level:
         await require_level(session, program.institution_id, changes["level"])
@@ -497,7 +497,7 @@ async def create_rvoe(
 ) -> RvoePublic:
     ensure_in_scope(scope, body.campus_id)  # RVOE lives in a specific campus
     if await session.get(Program, body.program_id) is None:
-        raise HTTPException(status_code=404, detail="Programa no encontrado")
+        raise HTTPException(status_code=404, detail="Carrera no encontrada")
     if await session.get(Campus, body.campus_id) is None:
         raise HTTPException(status_code=404, detail="Plantel no encontrado")
     dup = (
@@ -602,7 +602,7 @@ async def update_plan_version(
         ).one()
         if top and changes["periods_count"] < top:
             raise HTTPException(
-                status_code=409, detail=f"El plan tiene materias hasta el periodo {top}"
+                status_code=409, detail=f"El plan tiene materias hasta el cuatrimestre {top}"
             )
     if "version_label" in changes:
         changes["version_label"] = changes["version_label"].strip()
@@ -987,7 +987,7 @@ async def _validate_promotion_source(
     ):
         raise HTTPException(
             status_code=422,
-            detail="El grupo de origen debe ser del mismo plan y plantel, de un periodo anterior",
+            detail="El grupo de origen debe ser del mismo plan y plantel, de un cuatrimestre anterior",
         )
 
 
@@ -1052,7 +1052,7 @@ async def update_group(
             )
         plan = await session.get(PlanVersion, group.plan_version_id)
         if plan and changes["period_number"] > plan.periods_count:
-            raise HTTPException(status_code=422, detail=f"El plan tiene {plan.periods_count} periodos")
+            raise HTTPException(status_code=422, detail=f"El plan tiene {plan.periods_count} cuatrimestres")
         reseed = True
     if changes.get("promotes_from_group_id") is not None:
         await _validate_promotion_source(
