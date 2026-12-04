@@ -79,7 +79,7 @@ function html(d: ConstanciaPayload, folio: string, issuedAt: string, logo: strin
   return `
     <header>
       <img class="logo" src="${logo}" alt="Logo">
-      <div class="inst"><b>${esc(d.institucion || "INUE")}</b><span>Plantel ${esc(d.plantel ?? "")}</span></div>
+      <div class="inst"><b>${esc(d.institucion || "INUE")}</b></div>
     </header>
     <div class="folio">Folio: <b>${esc(folio)}</b></div>
     <h1>CONSTANCIA DE ESTUDIOS</h1>
@@ -89,8 +89,7 @@ function html(d: ConstanciaPayload, folio: string, issuedAt: string, logo: strin
       <b>${esc(d.alumno)}</b>, con matrícula <b>${esc(d.matricula)}</b> y CURP <b>${esc(d.curp)}</b>,
       se encuentra ${enrolled} en el <b>${esc(ord)} cuatrimestre</b> (grupo ${esc(d.grupo ?? "")})
       de la carrera <b>${esc(programa)}</b>${d.modalidad ? `, modalidad ${esc(d.modalidad.replace("_", " "))}` : ""},
-      ${d.rvoe ? `con Reconocimiento de Validez Oficial de Estudios (RVOE) número <b>${esc(d.rvoe)}</b>,` : ""}
-      en el plantel ${esc(d.plantel ?? "")}, durante el ciclo escolar <b>${esc(d.ciclo ?? "")}</b>, que inició el
+      durante el ciclo escolar <b>${esc(d.ciclo ?? "")}</b>, que inició el
       <b>${d.inicio ? longDate(d.inicio) : ""}</b> y termina el <b>${d.fin ? longDate(d.fin) : ""}</b>.
     </p>
     ${d.notas ? `<p class="body">${esc(d.notas)}</p>` : ""}
@@ -98,7 +97,7 @@ function html(d: ConstanciaPayload, folio: string, issuedAt: string, logo: strin
       Se extiende la presente a petición ${female ? "de la interesada" : d.sexo === "M" ? "del interesado" : "de la parte interesada"}
       para los fines que a ${female ? "ella" : d.sexo === "M" ? "él" : "quien"} convengan.
     </p>
-    <p class="place">${esc(d.plantel ?? "")}, a ${issued}.</p>
+    <p class="place">Se expide el ${issued}.</p>
     <div class="signs">
       ${signers
         .map(
