@@ -77,7 +77,7 @@ async def test_treasury_flow(client, seed):
     # RF-T07: debt blocks issuing a constancia
     await login(client, "escolares@inue.edu.mx")
     blocked = await client.post("/api/v1/documents/issue", json={
-        "student_id": student["id"], "kind": "constancia_estudios",
+        "student_id": student["id"], "kind": "constancia_no_adeudo",
     })
     assert blocked.status_code == 409
     assert "adeudo" in blocked.json()["detail"]
@@ -95,7 +95,7 @@ async def test_treasury_flow(client, seed):
     # still one overdue installment → still blocked (RF-T07)
     await login(client, "escolares@inue.edu.mx")
     still_blocked = await client.post("/api/v1/documents/issue", json={
-        "student_id": student["id"], "kind": "constancia_estudios",
+        "student_id": student["id"], "kind": "constancia_no_adeudo",
     })
     assert still_blocked.status_code == 409
 
@@ -117,15 +117,15 @@ async def test_treasury_flow(client, seed):
     })
     await login(client, "escolares@inue.edu.mx")
     issued = await client.post("/api/v1/documents/issue", json={
-        "student_id": student["id"], "kind": "constancia_estudios",
+        "student_id": student["id"], "kind": "constancia_no_adeudo",
     })
     assert issued.status_code == 201, issued.text
-    assert issued.json()["folio"] == "CON-000001"
+    assert issued.json()["folio"] == "CNA-000001"
 
     second = (await client.post("/api/v1/documents/issue", json={
         "student_id": student["id"], "kind": "constancia_no_adeudo",
     })).json()
-    assert second["folio"] == "CNA-000001"
+    assert second["folio"] == "CNA-000002"  # same series, next number
 
     # role enforcement: tesorería cannot create students
     await login(client, "tesoreria@inue.edu.mx")

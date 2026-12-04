@@ -1,6 +1,6 @@
 // Planteles: la copia de scholar de los campus del calendario, más los que se
 // agreguen aquí. Sincronizar trae los que falten; nunca pisa lo editado aquí.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -257,6 +257,7 @@ function CampusDialog({ campus, onClose }: { campus: Campus | null; onClose: () 
             </div>
           )}
           {campus && <CampusLogoField campus={campus} />}
+          {campus && <CampusSignersField campus={campus} />}
           <label className="flex items-center gap-2 text-sm font-medium">
             <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
             Plantel activo
@@ -349,6 +350,106 @@ function CampusLogoField({ campus }: { campus: Campus }) {
       <p className="text-xs text-muted-foreground">
         PNG o JPG, máximo 2 MB. Sale arriba en el kárdex de los alumnos de este plantel; sin logo
         se usa el de INUE.
+      </p>
+    </div>
+  );
+}
+
+// Who signs this plantel's documents (director, jefe de Servicios Escolares…).
+// Those marked «Firma constancias» sign the constancia de estudios. Saved apart
+// from «Guardar», like the logo.
+interface Signer {
+  name: string;
+  position: string;
+  signs_constancias: boolean;
+}
+
+function CampusSignersField({ campus }: { campus: Campus }) {
+  const queryClient = useQueryClient();
+  const key = ["campus-signers", campus.id];
+  const { data } = useQuery({
+    queryKey: key,
+    queryFn: () => api<Signer[]>(`/catalog/campuses/${campus.id}/signers`),
+  });
+  const [rows, setRows] = useState<Signer[] | null>(null);
+  useEffect(() => {
+    if (data && rows === null) setRows(data.map(({ name, position, signs_constancias }) => ({ name, position, signs_constancias })));
+  }, [data, rows]);
+  const list = rows ?? [];
+  const set = (i: number, patch: Partial<Signer>) =>
+    setRows(list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const save = useMutation({
+    mutationFn: () =>
+      api<Signer[]>(`/catalog/campuses/${campus.id}/signers`, {
+        method: "PUT",
+        body: JSON.stringify(list.map((r) => ({ ...r, name: r.name.trim(), position: r.position.trim() }))),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: key });
+      toast.success("Firmantes guardados");
+    },
+    onError: (e) => toast.error(errorText(e, "No se pudieron guardar los firmantes")),
+  });
+  const incomplete = list.some((r) => !r.name.trim() || !r.position.trim());
+  return (
+    <div className="grid gap-2">
+      <Label>Quién firma los documentos</Label>
+      <div className="space-y-2 rounded-md border p-3">
+        {list.length === 0 && (
+          <p className="text-xs text-muted-foreground">Sin firmantes. Agrega al director del plantel.</p>
+        )}
+        {list.map((r, i) => (
+          <div key={i} className="grid gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-[1fr_1fr_auto]">
+            <Input
+              placeholder="Nombre (ej. Mtra. Ana Torres)"
+              value={r.name}
+              onChange={(e) => set(i, { name: e.target.value })}
+            />
+            <Input
+              placeholder="Cargo (ej. Directora)"
+              value={r.position}
+              onChange={(e) => set(i, { position: e.target.value })}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Quitar firmante"
+              onClick={() => setRows(list.filter((_, j) => j !== i))}
+            >
+              <Trash2 className="size-4" />
+            </Button>
+            <label className="flex items-center gap-2 text-xs font-medium sm:col-span-3">
+              <Checkbox
+                checked={r.signs_constancias}
+                onCheckedChange={(v) => set(i, { signs_constancias: v === true })}
+              />
+              Firma constancias de estudios
+            </label>
+          </div>
+        ))}
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setRows([...list, { name: "", position: list.length ? "" : "Director", signs_constancias: true }])}
+          >
+            <Plus className="size-4" /> Agregar firmante
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            className="font-bold"
+            disabled={save.isPending || incomplete || rows === null}
+            onClick={() => save.mutate()}
+          >
+            {save.isPending ? "Guardando…" : "Guardar firmantes"}
+          </Button>
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Salen al pie de la constancia de estudios de los alumnos de este plantel, en este orden.
       </p>
     </div>
   );

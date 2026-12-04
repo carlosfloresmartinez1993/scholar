@@ -17,6 +17,7 @@ from app.api.deps import (
     CanGrupos,
     CanGruposEdit,
     CanPeriodosEdit,
+    CanPlanteles,
     CanPlantelesEdit,
     CanProgramas,
     CanProgramasEdit,
@@ -30,6 +31,8 @@ from app.models import (
     Campus,
     CampusCreate,
     CampusPublic,
+    CampusSigner,
+    CampusSignerIn,
     CampusUpdate,
     CalendarProgramsImport,
     CalendarGroupsImport,
@@ -191,6 +194,40 @@ async def get_campus_logo(session: SessionDep, _: AnyStaff, campus_id: uuid.UUID
     if campus is None or not campus.logo_path or not Path(campus.logo_path).is_file():
         raise HTTPException(status_code=404, detail="Este plantel no tiene logo")
     return FileResponse(campus.logo_path, media_type=campus.logo_content_type or "image/png")
+
+
+@router.get("/campuses/{campus_id}/signers")
+async def list_campus_signers(
+    session: SessionDep, _: CanPlanteles, campus_id: uuid.UUID
+) -> list[CampusSigner]:
+    """Who signs this plantel's documents, in order."""
+    return (await session.exec(
+        select(CampusSigner).where(CampusSigner.campus_id == campus_id)
+        .order_by(CampusSigner.sort_order)  # type: ignore[arg-type]
+    )).all()
+
+
+@router.put("/campuses/{campus_id}/signers")
+async def set_campus_signers(
+    session: SessionDep, current_user: CanPlantelesEdit, campus_id: uuid.UUID,
+    body: list[CampusSignerIn],
+) -> list[CampusSigner]:
+    """Replaces the plantel's signers with this list (its order is the order they sign in)."""
+    campus = await session.get(Campus, campus_id)
+    if campus is None:
+        raise HTTPException(status_code=404, detail="Plantel no encontrado")
+    for old in (await session.exec(select(CampusSigner).where(CampusSigner.campus_id == campus_id))).all():
+        await session.delete(old)
+    await session.flush()
+    signers = [CampusSigner(campus_id=campus_id, sort_order=i, **s.model_dump()) for i, s in enumerate(body)]
+    session.add_all(signers)
+    audit.record(session, actor=current_user.email, action="campus.signers_updated",
+                 entity="campus", entity_id=str(campus_id),
+                 detail="; ".join(f"{s.name} ({s.position})" for s in body) or "sin firmantes")
+    await session.commit()
+    for s in signers:
+        await session.refresh(s)
+    return signers
 
 
 @router.delete("/campuses/{campus_id}/logo")

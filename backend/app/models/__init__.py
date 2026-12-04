@@ -17,6 +17,8 @@ from app.models.catalog import (
     Campus,
     CampusCreate,
     CampusPublic,
+    CampusSigner,
+    CampusSignerIn,
     CampusUpdate,
     CalendarProgramsImport,
     EducationLevel,

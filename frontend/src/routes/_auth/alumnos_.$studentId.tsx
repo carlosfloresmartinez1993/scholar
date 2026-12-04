@@ -50,6 +50,7 @@ import type {
 } from "@/api/types";
 import { paymentToReceiptData, printReceipt } from "@/lib/receipt";
 import { printKardex } from "@/lib/kardex-print";
+import { printConstancia } from "@/lib/constancia-print";
 import { fetchCampusLogo } from "@/lib/campus-logo";
 import { TakeInOtherGroupDialog } from "@/components/other-group-dialogs";
 import { StudentHistorySection } from "@/components/student-history";
@@ -713,6 +714,17 @@ function ExpedienteTab({
                 <span className="text-muted-foreground">
                   {formatDate(d.issued_at)}
                 </span>
+                {d.kind === "constancia_estudios" && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Imprimir ${d.folio}`}
+                    title="Imprimir"
+                    onClick={() => void printConstancia(d.payload, d.folio, d.issued_at)}
+                  >
+                    <Printer className="size-4" />
+                  </Button>
+                )}
               </div>
             ))}
           </CardContent>
@@ -1022,7 +1034,7 @@ function IssueDocumentDialog({
 
   const issue = useMutation({
     mutationFn: () =>
-      api(`/documents/issue`, {
+      api<{ folio: string; payload: string; issued_at: string; kind: string }>(`/documents/issue`, {
         method: "POST",
         body: JSON.stringify({
           student_id: student.id,
@@ -1031,12 +1043,14 @@ function IssueDocumentDialog({
           notes,
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (doc) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.expediente(student.id),
       });
-      toast.success("Documento emitido con folio");
+      toast.success(`Documento emitido con folio ${doc.folio}`);
       onOpenChange(false);
+      // the constancia de estudios comes out ready to print (or save as PDF)
+      if (doc.kind === "constancia_estudios") void printConstancia(doc.payload, doc.folio, doc.issued_at);
     },
     onError: (e) =>
       toast.error(

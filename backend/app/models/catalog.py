@@ -147,6 +147,24 @@ class Campus(CampusBase, table=True):
     logo_updated_at: datetime | None = None
 
 
+class CampusSigner(SQLModel, table=True):
+    """Who signs this plantel's documents (director, jefe de Servicios Escolares…).
+    Those marked «firma constancias» sign the constancia de estudios."""
+    __tablename__ = "campus_signers"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    campus_id: uuid.UUID = Field(foreign_key="campuses.id", index=True)
+    name: str = Field(max_length=255)
+    position: str = Field(max_length=128)  # cargo: «Director», «Jefa de Servicios Escolares»
+    signs_constancias: bool = True
+    sort_order: int = 0
+
+
+class CampusSignerIn(SQLModel):
+    name: str = Field(min_length=1, max_length=255)
+    position: str = Field(min_length=1, max_length=128)
+    signs_constancias: bool = True
+
+
 class CampusCreate(CampusBase):
     institution_id: uuid.UUID | None = None  # defaults to the single institution
 

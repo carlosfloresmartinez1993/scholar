@@ -18,6 +18,8 @@ from app.api.deps import (
 )
 from app.api.routes.catalog import get_default_institution
 from app.models import (
+    Campus,
+    CampusSigner,
     DocumentRequirement,
     DocumentReviewIn,
     Group,
@@ -39,17 +41,24 @@ from app.models import (
     Student,
     StudentDocument,
     StudentDocumentPublic,
+    StudentStatus,
     TeacherDocument,
     TeacherDocumentPublic,
     TeacherProfile,
     TeacherProfilePublic,
     TeacherProfileUpsert,
+    Term,
     User,
     UserRole,
 )
 from app.models.common import utcnow
 from app.services import audit
-from app.services.academics import curricular_progress, kardex_rows, require_operable_rvoe
+from app.services.academics import (
+    current_group,
+    curricular_progress,
+    kardex_rows,
+    require_operable_rvoe,
+)
 from app.services.files import save_upload
 from app.services.folios import next_folio
 from app.services.treasury import has_blocking_debt, overdue_balance
@@ -259,6 +268,42 @@ async def issue_document(
         IssuedDocumentKind.certificado_total,
         IssuedDocumentKind.carta_pasante,
     )
+    # constancia de estudios: «está inscrito en el N.º cuatrimestre del ciclo que
+    # inició … y termina …», signed by the plantel's signers
+    constancia: dict = {}
+    if body.kind == IssuedDocumentKind.constancia_estudios:
+        if student.status != StudentStatus.activo:
+            raise HTTPException(
+                status_code=409,
+                detail="Solo se emite constancia de estudios a un alumno activo",
+            )
+        group = await current_group(session, student.id)
+        term = await session.get(Term, group.term_id) if group else None
+        if group is None or term is None:
+            raise HTTPException(
+                status_code=409,
+                detail="El alumno no está inscrito en un grupo: la constancia necesita su cuatrimestre",
+            )
+        if body.plan_version_id is None:
+            body.plan_version_id = group.plan_version_id
+        campus = await session.get(Campus, group.campus_id)
+        signers = (await session.exec(
+            select(CampusSigner).where(CampusSigner.campus_id == group.campus_id,
+                                       CampusSigner.signs_constancias == True)  # noqa: E712
+            .order_by(CampusSigner.sort_order)  # type: ignore[arg-type]
+        )).all()
+        constancia = {
+            "cuatrimestre": group.period_number,
+            "grupo": group.code,
+            "ciclo": term.name,
+            "inicio": term.start_date.isoformat(),
+            "fin": term.end_date.isoformat(),
+            "plantel": campus.name if campus else "",
+            "plantel_id": str(group.campus_id),
+            "sexo": student.sex.value if student.sex is not None and hasattr(student.sex, "value") else student.sex,
+            "firmantes": [{"nombre": s.name, "cargo": s.position} for s in signers],
+        }
+
     if needs_plan and body.plan_version_id is None:
         raise HTTPException(status_code=400, detail="plan_version_id es requerido para este documento")
     if body.plan_version_id:
@@ -270,6 +315,7 @@ async def issue_document(
         "matricula": student.enrollment_number,
         "notas": body.notes,
         **(await _student_plan_context(session, student, body.plan_version_id)),
+        **constancia,
     }
     if body.kind in (IssuedDocumentKind.kardex, IssuedDocumentKind.certificado_parcial,
                      IssuedDocumentKind.certificado_total):
@@ -281,6 +327,7 @@ async def issue_document(
             )
 
     institution = await get_default_institution(session)
+    payload["institucion"] = institution.name
     folio = await next_folio(session, institution.id, body.kind.value)
     issued = IssuedDocument(
         student_id=student.id,
