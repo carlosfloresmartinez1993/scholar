@@ -74,7 +74,7 @@ def _check_login_lockout(key: str) -> None:
         retry_after = int(locked_until - now) + 1
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many failed login attempts, try again later",
+            detail="Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo",
             headers={"Retry-After": str(retry_after)},
         )
 
@@ -134,13 +134,13 @@ async def login(
     user = result.first()
     if not user:
         _record_failed_login(key)
-        raise HTTPException(status_code=400, detail="Incorrect email or password")
+        raise HTTPException(status_code=400, detail="Correo o contraseña incorrectos")
     ok, new_hash = verify_password(form_data.password, user.hashed_password)
     if not ok:
         _record_failed_login(key)
-        raise HTTPException(status_code=400, detail="Incorrect email or password")
+        raise HTTPException(status_code=400, detail="Correo o contraseña incorrectos")
     if not user.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
+        raise HTTPException(status_code=400, detail="Este usuario está desactivado")
     await ensure_not_on_leave(session, user)
     if new_hash:
         user.hashed_password = new_hash
@@ -155,12 +155,12 @@ async def login(
 async def refresh(session: SessionDep, request: Request, response: Response) -> UserPublic:
     token = request.cookies.get("refresh_token")
     if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="No refresh token")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Inicia sesión para continuar")
     payload = decode_token(token, expected_type="refresh")
     result = await session.exec(select(User).where(User.id == uuid.UUID(payload["sub"])))
     user = result.first()
     if not user or not user.is_active:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
     _set_auth_cookies(response, str(user.id))
     return await build_user_public(session, user)
 

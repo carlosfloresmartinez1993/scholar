@@ -21,18 +21,18 @@ async def get_current_user(session: SessionDep, token: TokenDep) -> User:
     payload = decode_token(token)
     user_id: str | None = payload.get("sub")
     if not user_id:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Token")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tu sesión no es válida, vuelve a iniciar sesión")
 
     try:
         user_uuid = uuid.UUID(user_id)
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Token")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tu sesión no es válida, vuelve a iniciar sesión")
     result = await session.exec(select(User).where(User.id == user_uuid))
     user = result.first()
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
     if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough privileges")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para hacer esto")
     await ensure_not_on_leave(session, user)  # an open session ends when they are dado de baja
     return user
 
@@ -59,7 +59,7 @@ async def get_current_active_superuser(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     if not current_user.is_superuser:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough privileges")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para hacer esto")
     return current_user
 
 
@@ -74,7 +74,7 @@ def require_roles(*roles: UserRole):
     async def checker(current_user: Annotated[User, Depends(get_current_user)]) -> User:
         if current_user.is_superuser or current_user.role in roles:
             return current_user
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough privileges")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para hacer esto")
 
     return checker
 
@@ -106,7 +106,7 @@ def require_view(*views: str, any_view: bool = False, staff_only: bool = False):
         current_user: Annotated[User, Depends(get_current_user)],
     ) -> User:
         if current_user.role == UserRole.alumno:  # portal accounts never reach staff screens
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough privileges")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para hacer esto")
         permissions, own, _ = await _role_access(request, session, current_user)
         _own_subjects.set(own)
         allowed = bool(permissions) if any_view else bool(permissions & set(views))
@@ -229,7 +229,7 @@ async def get_current_student_user(
     """Portal guard: ONLY role=alumno accounts linked to a student row pass —
     staff (including superusers) get 403; the portal is strictly self-scoped."""
     if current_user.role != UserRole.alumno or current_user.student_id is None:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough privileges")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para hacer esto")
     return current_user
 
 
@@ -239,7 +239,7 @@ CurrentStudentUser = Annotated[User, Depends(get_current_student_user)]
 async def verify_integration_api_key(request: Request) -> None:
     """RT-11: the calendar system authenticates with X-API-Key."""
     if not verify_integration_key(request.headers.get("X-API-Key")):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Clave de integración no válida")
 
 
 # --- Campus scope (membership axis, orthogonal to role) ------------------------

@@ -118,7 +118,7 @@ async def integration_group_enrollments(session: SessionDep, group_id: uuid.UUID
     group again.
     """
     if await session.get(Group, group_id) is None:
-        raise HTTPException(status_code=404, detail="Group not found")
+        raise HTTPException(status_code=404, detail="Grupo no encontrado")
     rows = (
         await session.exec(
             select(SubjectEnrollment, GroupSubject, Student)

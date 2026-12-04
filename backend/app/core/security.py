@@ -33,7 +33,7 @@ class OAuth2PasswordBearerWithCookie(OAuth2PasswordBearer):
             if self.auto_error:
                 raise HTTPException(
                     status_code=HTTP_401_UNAUTHORIZED,
-                    detail="Not authenticated",
+                    detail="Inicia sesión para continuar",
                     headers={"WWW-Authenticate": "Bearer"},
                 )
             return None
@@ -64,19 +64,19 @@ def decode_token(token: str, expected_type: str = "access") -> dict:
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,
-            detail="Token has expired",
+            detail="Tu sesión expiró, vuelve a iniciar sesión",
             headers={"WWW-Authenticate": "Bearer"},
         )
     except jwt.InvalidTokenError:
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
+            detail="Tu sesión no es válida, vuelve a iniciar sesión",
             headers={"WWW-Authenticate": "Bearer"},
         )
     if payload.get("type") != expected_type:
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid token type — expected {expected_type}",
+            detail="Tu sesión no es válida, vuelve a iniciar sesión",
         )
     return payload
 

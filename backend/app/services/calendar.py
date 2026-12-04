@@ -18,7 +18,7 @@ TIMEOUT_SECONDS = 10.0
 
 async def _get(path: str, params: dict[str, str] | None = None) -> Any:
     if not settings.CALENDAR_API_URL:
-        raise HTTPException(status_code=503, detail="Calendar integration not configured")
+        raise HTTPException(status_code=503, detail="La conexión con el sistema de calendario no está configurada")
     url = f"{settings.CALENDAR_API_URL.rstrip('/')}/api/v1/integration{path}"
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:

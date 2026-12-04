@@ -49,7 +49,9 @@ export class ApiError extends Error {
 }
 
 async function parseError(res: Response): Promise<ApiError> {
-  const body = await res.json().catch(() => ({ detail: res.statusText }));
+  // the server's own text is in Spanish; when there is none (a server failure, a
+  // proxy page) say it in Spanish instead of the browser's English status text
+  const body = await res.json().catch(() => ({}));
   // a validation error (422) is a list: say which data is wrong
   const invalid = Array.isArray(body.detail) ? body.detail[0] : null;
   const field = invalid?.loc?.[invalid.loc.length - 1];
@@ -60,7 +62,13 @@ async function parseError(res: Response): Promise<ApiError> {
         ? "El correo no es válido"
         : invalid
           ? "Revisa los datos capturados"
-          : "Error en la solicitud";
+          : res.status >= 500
+            ? "Ocurrió un error en el servidor. Intenta de nuevo; si sigue pasando, avisa a soporte"
+            : res.status === 404
+              ? "No se encontró lo que buscabas"
+              : res.status === 403
+                ? "No tienes permiso para hacer esto"
+                : "No se pudo completar la operación";
   return new ApiError(res.status, detail);
 }
 

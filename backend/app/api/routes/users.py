@@ -63,7 +63,7 @@ async def update_my_profile(
                 raise HTTPException(status_code=403, detail="Contraseña incorrecta")
             dup = (await session.exec(select(User).where(User.email == new_email))).first()
             if dup:
-                raise HTTPException(status_code=409, detail="Email already registered")
+                raise HTTPException(status_code=409, detail="Este correo ya está registrado")
         changes["email"] = new_email
     for k, v in changes.items():
         setattr(current_user, k, v)
@@ -204,7 +204,7 @@ async def list_users(
 async def create_user(session: SessionDep, actor: CanUsuariosEdit, body: UserCreate) -> UserPublic:
     existing = (await session.exec(select(User).where(User.email == body.email.lower()))).first()
     if existing:
-        raise HTTPException(status_code=409, detail="Email already registered")
+        raise HTTPException(status_code=409, detail="Este correo ya está registrado")
     await _check_role_grant(session, actor, body.role, None, body.is_superuser)
     user = User(
         email=body.email.lower(),
@@ -231,7 +231,7 @@ async def update_user(
 ) -> UserPublic:
     user = await session.get(User, user_id)
     if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     changes = body.model_dump(exclude_unset=True)
     await _check_role_grant(session, actor, changes.get("role"), user, changes.get("is_superuser"))
     if user.id == actor.id and changes.get("role") not in (None, actor.role):
@@ -261,7 +261,7 @@ async def update_user(
 async def deactivate_user(session: SessionDep, actor: CanUsuariosEdit, user_id: uuid.UUID) -> dict:
     user = await session.get(User, user_id)
     if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if user.id == actor.id:
         raise HTTPException(status_code=400, detail="No puedes desactivar tu propia cuenta")
     if user.is_superuser and not actor.is_superuser:

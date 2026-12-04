@@ -119,7 +119,7 @@ async def portal_kardex(
         # a student can only ask for kardex of plans they are enrolled in
         own = {e.plan_version_id for e in await _plan_enrollments(session, student.id)}
         if plan_version_id not in own:
-            raise HTTPException(status_code=403, detail="Not enough privileges")
+            raise HTTPException(status_code=403, detail="No tienes permiso para hacer esto")
     rows = await kardex_rows(session, student.id, plan_version_id)
     progress = await curricular_progress(session, student.id, plan_version_id)
     return {"student_id": str(student.id), "plan_version_id": str(plan_version_id),
