@@ -17,6 +17,8 @@ import {
   FilePlus,
   FileText,
   Pencil,
+  PauseCircle,
+  PlayCircle,
   Plus,
   Printer,
   TriangleAlertIcon,
@@ -55,6 +57,8 @@ import { printKardex } from "@/lib/kardex-print";
 import { fetchCampusLogo } from "@/lib/campus-logo";
 import { TakeInOtherGroupDialog } from "@/components/other-group-dialogs";
 import { StudentHistorySection } from "@/components/student-history";
+import { LeaveWizard, ReturnWizard } from "@/components/leave-wizards";
+import { can } from "@/lib/teacher";
 import { downloadKardexPdf } from "@/lib/kardex-pdf";
 import { downloadKardexCsv, downloadKardexExcel, downloadKardexWord } from "@/lib/kardex-export";
 import {
@@ -242,6 +246,14 @@ function AlumnoDetailPage() {
 
 function IdentityHeader({ student }: { student: Student }) {
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const { data: me } = useQuery({
+    queryKey: queryKeys.me,
+    queryFn: () => api<UserPublic>("/auth/me"),
+  });
+  const mayEdit = can(me, "alumnos.editar");
+  const onLeave = student.status === "baja_temporal" || student.status === "baja_definitiva";
   const [photoVersion, setPhotoVersion] = useState(0);
   const { data: campuses } = useQuery({
     queryKey: queryKeys.campuses,
@@ -321,7 +333,19 @@ function IdentityHeader({ student }: { student: Student }) {
             ))}
           </p>
         </div>
+        {mayEdit && student.status === "activo" && (
+          <Button variant="outline" onClick={() => setLeaveOpen(true)}>
+            <PauseCircle className="size-4" /> Dar de baja
+          </Button>
+        )}
+        {mayEdit && onLeave && (
+          <Button className="font-bold" onClick={() => setReturnOpen(true)}>
+            <PlayCircle className="size-4" /> Reingresar
+          </Button>
+        )}
       </CardContent>
+      <LeaveWizard student={student} open={leaveOpen} onOpenChange={setLeaveOpen} />
+      <ReturnWizard student={student} open={returnOpen} onOpenChange={setReturnOpen} />
       <StudentPhotoDialog
         open={photoOpen}
         onOpenChange={setPhotoOpen}
@@ -480,6 +504,12 @@ function DatosTab({ student }: { student: Student }) {
                   </SelectContent>
                 </Select>
               </div>
+              {student.status === "baja_temporal" || student.status === "baja_definitiva" ? (
+                <p className="text-sm text-muted-foreground">
+                  Estatus: <b>{STUDENT_STATUS_LABELS[student.status]}</b>. Para reactivarlo usa
+                  «Reingresar» en la parte de arriba.
+                </p>
+              ) : (
               <div className="grid gap-2">
                 <Label>Estatus</Label>
                 <Select
@@ -492,16 +522,18 @@ function DatosTab({ student }: { student: Student }) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(
-                      Object.keys(STUDENT_STATUS_LABELS) as StudentStatus[]
-                    ).map((s) => (
+                    {(["activo", "egresado"] as StudentStatus[]).map((s) => (
                       <SelectItem key={s} value={s}>
                         {STUDENT_STATUS_LABELS[s]}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground">
+                  Para dar de baja usa «Dar de baja» en la parte de arriba.
+                </p>
               </div>
+              )}
               <DialogFooter>
                 <Button
                   type="submit"

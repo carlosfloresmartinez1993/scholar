@@ -106,7 +106,9 @@ async def student_history(session: AsyncSession, student: Student) -> dict:
     for a in audits:
         m = _STATUS_CHANGE.search(a.detail or "")
         if a.action == "student.updated" and m and m.group(1) != m.group(2):
-            status_changes.append((a.created_at, m.group(1), m.group(2), a.actor))
+            motivo = (a.detail or "").split(" — motivo: ", 1)
+            status_changes.append((a.created_at, m.group(1), m.group(2), a.actor,
+                                   motivo[1].strip() if len(motivo) == 2 else ""))
 
     events: list[dict] = []
 
@@ -165,11 +167,11 @@ async def student_history(session: AsyncSession, student: Student) -> dict:
         add(when, kind, title, line + retakes + (" · salió del grupo" if moved_out else ""), term.name)
         last_regular = (term.id, group.period_number, when, plan.id)
 
-    for when, before, after, actor in status_changes:
+    for when, before, after, actor, motivo in status_changes:
         label = STATUS_LABELS.get(after, after)
         kind = "baja" if after.startswith("baja") else "estatus"
         title = label if after != "activo" else f"Activo de nuevo (antes: {STATUS_LABELS.get(before, before)})"
-        add(when, kind, title, "", None, actor)
+        add(when, kind, title, f"Motivo: {motivo}" if motivo else "", None, actor)
 
     # cambios de RVOE (not reverted)
     for change in (

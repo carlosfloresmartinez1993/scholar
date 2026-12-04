@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
-from sqlmodel import select
+from sqlmodel import SQLModel, select
 
 from app.api.deps import (
     CampusScope,
@@ -94,6 +94,7 @@ from app.services.plan_change import (
     recognize_prior_studies,
     set_official_grade,
 )
+from app.services.leave import apply_leave, apply_return, leave_preview, return_proposal
 from app.services.portal import credentials_email, grant_portal_access
 from app.services.promotion import promote_cycle
 from app.services.roster_import import normalize_date, normalize_sex, parse_roster
@@ -534,6 +535,74 @@ async def _student_and_group(session, scope, student_id, group_id) -> tuple[Stud
         raise HTTPException(status_code=404, detail="Grupo no encontrado")
     ensure_in_scope(scope, group.campus_id)
     return student, group
+
+
+class LeaveIn(SQLModel):
+    kind: str  # temporal | definitiva
+    reason: str
+
+
+class ReturnIn(SQLModel):
+    group_id: uuid.UUID | None = None  # None: they are already in a group of an open cycle
+    plan_subject_ids: list[uuid.UUID] = []
+    waive_enrollment_fee: bool = False
+    note: str = ""
+
+
+async def _student_in_scope(session, scope, student_id) -> Student:
+    student = await session.get(Student, student_id)
+    if student is None or (scope is not None and student.campus_id not in scope):
+        raise HTTPException(status_code=404, detail="Alumno no encontrado")
+    return student
+
+
+@router.get("/{student_id}/baja/preview")
+async def leave_preview_view(
+    session: SessionDep, _: CanStudentsRead, scope: CampusScope, student_id: uuid.UUID
+) -> dict:
+    """«Dar de baja», paso 2: what the baja changes for this student."""
+    return await leave_preview(session, await _student_in_scope(session, scope, student_id))
+
+
+@router.post("/{student_id}/baja")
+async def leave_apply(
+    session: SessionDep, current_user: CanAlumnosEdit, scope: CampusScope,
+    student_id: uuid.UUID, body: LeaveIn,
+) -> StudentPublic:
+    student = await _student_in_scope(session, scope, student_id)
+    await apply_leave(session, current_user.email, student, body.kind, body.reason)
+    await session.commit()
+    await session.refresh(student)
+    return student
+
+
+@router.get("/{student_id}/reingreso/proposal")
+async def return_proposal_view(
+    session: SessionDep, _: CanStudentsRead, scope: CampusScope, student_id: uuid.UUID
+) -> dict:
+    """«Reingresar»: where the student left off and the groups they can return to."""
+    return await return_proposal(session, await _student_in_scope(session, scope, student_id))
+
+
+@router.post("/{student_id}/reingreso")
+async def return_apply(
+    session: SessionDep, current_user: CanEnrollmentChangesEdit, scope: CampusScope,
+    student_id: uuid.UUID, body: ReturnIn,
+) -> StudentPublic:
+    """Reactivate and enroll in one act."""
+    student = await _student_in_scope(session, scope, student_id)
+    group = None
+    if body.group_id is not None:
+        group = await session.get(Group, body.group_id)
+        if group is None:
+            raise HTTPException(status_code=404, detail="Grupo no encontrado")
+        ensure_in_scope(scope, group.campus_id)
+    await apply_return(session, current_user, student, group=group,
+                       plan_subject_ids=body.plan_subject_ids,
+                       waive_enrollment_fee=body.waive_enrollment_fee, note=body.note)
+    await session.commit()
+    await session.refresh(student)
+    return student
 
 
 @router.get("/{student_id}/history")
