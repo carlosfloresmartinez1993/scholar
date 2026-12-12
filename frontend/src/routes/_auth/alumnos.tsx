@@ -183,7 +183,7 @@ function AlumnosPage() {
               <TableHead className="w-14" aria-label="Fotografía" />
               <TableHead>Matrícula</TableHead>
               <TableHead>Nombre</TableHead>
-              <TableHead>CURP</TableHead>
+              <TableHead>Número de control</TableHead>
               <TableHead>Plantel</TableHead>
               <TableHead>Ingreso</TableHead>
               {/* vencido is the number that blocks trámites (RF-T07); the total
@@ -224,15 +224,10 @@ function AlumnosPage() {
                 </TableCell>
                 <TableCell className="font-semibold" data-numeric>
                   {s.enrollment_number}
-                  {s.control_number && (
-                    <span className="block text-xs font-normal text-muted-foreground">
-                      Control {s.control_number}
-                    </span>
-                  )}
                 </TableCell>
                 <TableCell className="font-semibold">{s.full_name}</TableCell>
                 <TableCell data-numeric className="text-muted-foreground">
-                  {s.curp}
+                  {s.control_number || <span className="italic">Sin capturar</span>}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {campusName(s.campus_id)}
