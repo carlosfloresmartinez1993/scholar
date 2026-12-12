@@ -173,25 +173,40 @@ const STEPS: StepDef[] = [
         ? "El apellido paterno es obligatorio"
         : !d.first_names.trim()
           ? "El nombre es obligatorio"
-          : !CURP_RE.test(d.curp)
-            ? "CURP inválida (18 caracteres)"
-            : null,
+          : !d.sex
+            ? "El sexo es obligatorio"
+            : !d.birth_date
+              ? "La fecha de nacimiento es obligatoria"
+              : !d.birth_state
+                ? "El estado de nacimiento es obligatorio"
+                : !CURP_RE.test(d.curp)
+                  ? "CURP inválida (18 caracteres)"
+                  : null,
   },
   {
     label: "Domicilio",
     validate: (d) =>
-      d.postal_code.trim() && !/^\d{5}$/.test(d.postal_code.trim())
-        ? "El código postal debe tener 5 dígitos"
-        : null,
+      !d.street.trim()
+        ? "La calle es obligatoria"
+        : d.postal_code.trim() && !/^\d{5}$/.test(d.postal_code.trim())
+          ? "El código postal debe tener 5 dígitos"
+          : null,
   },
   {
     label: "Contacto",
     validate: (d) =>
-      d.email.trim() && !EMAIL_RE.test(d.email.trim())
-        ? "Email inválido"
-        : null,
+      !d.email.trim()
+        ? "El email es obligatorio"
+        : !EMAIL_RE.test(d.email.trim())
+          ? "Email inválido"
+          : !d.phone.trim()
+            ? "El teléfono móvil es obligatorio"
+            : null,
   },
-  { label: "Fotografía", validate: () => null },
+  {
+    label: "Fotografía",
+    validate: (d) => (!d.photo ? "La fotografía es obligatoria: tómala o súbela" : null),
+  },
   {
     label: "Familiares",
     validate: (d) =>
@@ -216,6 +231,7 @@ const STEPS: StepDef[] = [
       if (!d.termId) return "Seleccione el ciclo escolar";
       if (!d.campusId) return "Seleccione el plantel";
       if (!d.planVersionId) return "Seleccione el plan de estudios";
+      if (!d.previous_school.trim()) return "La escuela de procedencia es obligatoria";
       if (d.previous_gpa.trim()) {
         const gpa = Number(d.previous_gpa);
         if (Number.isNaN(gpa) || gpa < 0 || gpa > 10)
@@ -491,7 +507,7 @@ function EnrollmentWizard() {
                   <Input id="w-nom" required value={data.first_names}
                     onChange={(e) => set({ first_names: e.target.value })} />
                 </Field>
-                <Field label="Sexo" id="w-sex">
+                <Field label="Sexo *" id="w-sex">
                   <Select value={data.sex}
                     onValueChange={(v) => set({ sex: v as Sex })}>
                     <SelectTrigger id="w-sex" className="w-full">
@@ -503,12 +519,12 @@ function EnrollmentWizard() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label="Fecha de nacimiento" id="w-dob">
+                <Field label="Fecha de nacimiento *" id="w-dob">
                   <Input id="w-dob" type="date" value={data.birth_date}
                     max={todayISO()}
                     onChange={(e) => set({ birth_date: e.target.value })} />
                 </Field>
-                <Field label="Estado de nacimiento" id="w-edo">
+                <Field label="Estado de nacimiento *" id="w-edo">
                   <Select value={data.birth_state}
                     onValueChange={(v) => set({ birth_state: v })}>
                     <SelectTrigger id="w-edo" className="w-full">
@@ -562,7 +578,7 @@ function EnrollmentWizard() {
 
             {step === 1 && (
               <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
-                <Field label="Calle" id="w-calle">
+                <Field label="Calle *" id="w-calle">
                   <Input id="w-calle" value={data.street}
                     onChange={(e) => set({ street: e.target.value })} />
                 </Field>
@@ -617,7 +633,7 @@ function EnrollmentWizard() {
             {step === 2 && (
               <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <Field label="Email" id="w-email">
+                  <Field label="Email *" id="w-email">
                     <Input id="w-email" type="email" value={data.email}
                       placeholder="alumno@correo.com"
                       onChange={(e) => set({ email: e.target.value })} />
@@ -627,7 +643,7 @@ function EnrollmentWizard() {
                     plataforma.
                   </p>
                 </div>
-                <Field label="Teléfono móvil" id="w-tmov">
+                <Field label="Teléfono móvil *" id="w-tmov">
                   <Input id="w-tmov" value={data.phone}
                     onChange={(e) => set({ phone: e.target.value })} />
                 </Field>
@@ -645,7 +661,7 @@ function EnrollmentWizard() {
             {step === 3 && (
               <div className="max-w-md space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Opcional — la fotografía se sube al guardar la inscripción.
+                  Obligatoria — la fotografía se sube al guardar la inscripción.
                 </p>
                 <PhotoCapture
                   value={data.photo}
@@ -848,7 +864,7 @@ function EnrollmentWizard() {
                 <Field label="Matrícula" id="w-mat">
                   <Input id="w-mat" disabled value="Se asigna automáticamente" />
                 </Field>
-                <Field label="Escuela de procedencia" id="w-esc">
+                <Field label="Escuela de procedencia *" id="w-esc">
                   <Input id="w-esc" value={data.previous_school}
                     onChange={(e) => set({ previous_school: e.target.value })} />
                 </Field>

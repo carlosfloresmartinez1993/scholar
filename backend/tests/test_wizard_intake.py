@@ -6,6 +6,13 @@ from tests.test_academic_flow import build_catalog
 CURP = "PELJ990101HBCXRN08"
 
 
+
+# what the inscripción requires besides CURP and name
+INTAKE_REQUIRED = {
+    "sex": "F", "birth_date": "2004-05-10", "birth_state": "BC", "street": "Av. Reforma 10",
+    "email": "alumno@test.mx", "phone": "6461234567", "previous_school": "Prepa Ensenada",
+}
+
 async def test_wizard_intake_creates_and_enrolls(client, seed):
     await login(client)
     campus_id = str(seed["campus"].id)
@@ -18,6 +25,7 @@ async def test_wizard_intake_creates_and_enrolls(client, seed):
             "first_names": "Juan",
             "last_name_p": "Pérez",
             "last_name_m": "López",
+            **INTAKE_REQUIRED,
             "sex": "M",
             "campus_id": campus_id,
             "email": "juan@test.mx",
@@ -46,3 +54,17 @@ async def test_wizard_intake_missing_group(client, seed):
         },
     })
     assert response.status_code == 404
+
+
+async def test_wizard_intake_requires_inue_data(client, seed):
+    """Sexo, nacimiento, calle, email, móvil and escuela de procedencia are required."""
+    await login(client)
+    campus_id = str(seed["campus"].id)
+    catalog = await build_catalog(client, campus_id)
+    response = await client.post("/api/v1/students/intake", json={
+        "group_id": catalog["group"]["id"],
+        "student": {**INTAKE_REQUIRED, "curp": CURP, "first_names": "Juan", "last_name_p": "Pérez",
+                    "campus_id": campus_id, "street": " ", "previous_school": ""},
+    })
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Faltan datos obligatorios: calle, escuela de procedencia"

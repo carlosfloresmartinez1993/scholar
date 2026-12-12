@@ -2,6 +2,7 @@
 separation (alumno ↔ staff), and a happy-path self-scoped read."""
 import re
 
+from tests.test_wizard_intake import INTAKE_REQUIRED
 from tests.conftest import login
 from tests.test_academic_flow import build_catalog
 
@@ -27,9 +28,17 @@ def password_from(sent: list[dict]) -> str:
 async def make_enrolled_student(client, seed, email="rosa@test.mx") -> dict:
     campus_id = str(seed["campus"].id)
     catalog = await build_catalog(client, campus_id)
+    if not email:  # a student without email can't come through the inscripción
+        student = (await client.post("/api/v1/students", json={
+            "curp": CURP, "full_name": "Rosa López", "campus_id": campus_id})).json()
+        r = await client.post("/api/v1/students/group-enrollments", json={
+            "student_id": student["id"], "group_id": catalog["group"]["id"]})
+        assert r.status_code == 201, r.text
+        return student
     response = await client.post("/api/v1/students/intake", json={
         "group_id": catalog["group"]["id"],
         "student": {
+            **INTAKE_REQUIRED,
             "curp": CURP, "first_names": "Rosa", "last_name_p": "López",
             "email": email, "campus_id": campus_id,
         },
@@ -123,6 +132,7 @@ async def test_wizard_intake_with_portal_access(client, seed, monkeypatch):
         "group_id": catalog["group"]["id"],
         "enable_portal_access": True,
         "student": {
+            **INTAKE_REQUIRED,
             "curp": CURP, "first_names": "Rosa", "last_name_p": "López",
             "email": "rosa2@test.mx", "campus_id": campus_id,
         },

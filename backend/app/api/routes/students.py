@@ -802,6 +802,15 @@ async def group_change(
     return enrollment
 
 
+# what the inscripción asks for (INUE): besides the CURP and the name. The photo is
+# required by the wizard too, but it is uploaded right after this call.
+INTAKE_REQUIRED = (
+    ("sex", "sexo"), ("birth_date", "fecha de nacimiento"),
+    ("birth_state", "estado de nacimiento"), ("street", "calle"), ("email", "email"),
+    ("phone", "teléfono móvil"), ("previous_school", "escuela de procedencia"),
+)
+
+
 @router.post("/intake", status_code=201)
 async def wizard_intake(
     session: SessionDep,
@@ -820,6 +829,10 @@ async def wizard_intake(
     if group is None:
         raise HTTPException(status_code=404, detail="Grupo no encontrado")
     ensure_in_scope(scope, group.campus_id)
+    missing = [label for field, label in INTAKE_REQUIRED
+               if not str(getattr(body.student, field, "") or "").strip()]
+    if missing:
+        raise HTTPException(status_code=422, detail=f"Faltan datos obligatorios: {', '.join(missing)}")
     student = await create_student_core(session, institution, body.student, current_user.email)
     enrollment = await enroll_student_core(
         session, current_user, student, group,
