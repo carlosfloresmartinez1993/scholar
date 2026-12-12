@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { GraduationCap, Search } from "lucide-react";
+import { useDebouncedValue } from "@/lib/use-debounced";
 import { api } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {
@@ -17,7 +18,6 @@ import { ALL_CAMPUSES, useCampus } from "@/lib/campus-context";
 import { StudentAvatar } from "@/components/student-avatar";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,7 +47,8 @@ function EgresadosPage() {
   const levelLabel = useLevelLabel();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+  // the list follows what is typed (no «Buscar» button)
+  const search = useDebouncedValue(query.trim());
   const [termId, setTermId] = useState(ALL);
   const [programId, setProgramId] = useState(ALL);
   const [titulado, setTitulado] = useState(ALL);
@@ -80,10 +81,12 @@ function EgresadosPage() {
   const { data: rows, isLoading } = useQuery({
     queryKey: queryKeys.alumni(key),
     queryFn: () => api<AlumniRow[]>(`/alumni${qs ? `?${qs}` : ""}`),
+    placeholderData: (previous) => previous, // no flicker while typing
   });
   const { data: stats } = useQuery({
     queryKey: queryKeys.alumniStats(key),
     queryFn: () => api<AlumniStats>(`/alumni/stats${qs ? `?${qs}` : ""}`),
+    placeholderData: (previous) => previous,
   });
 
   const campusName = (id: string) =>
@@ -125,27 +128,18 @@ function EgresadosPage() {
         </p>
       )}
 
-      <form
-        className="flex flex-wrap items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSearch(query.trim());
-        }}
-      >
+      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => e.preventDefault()}>
         <div className="relative w-80">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por nombre, CURP o matrícula…"
+            placeholder="Buscar por nombre, apellidos, CURP, matrícula o número de control…"
             aria-label="Buscar egresados"
             className="pl-8"
           />
         </div>
-        <Button type="submit" variant="outline">
-          Buscar
-        </Button>
 
         <Select value={termId} onValueChange={setTermId}>
           <SelectTrigger className="w-48" aria-label="Filtrar por ciclo escolar">

@@ -33,3 +33,16 @@ async def test_control_number(client, seed):
     # empty clears it
     cleared = await client.patch(f"{API}/students/{plain['id']}", json={"control_number": ""})
     assert cleared.json()["control_number"] is None
+
+
+async def test_search_matches_every_word_in_any_order(client, seed):
+    await login(client)
+    campus_id = str(seed["campus"].id)
+    ana = (await client.post(f"{API}/students", json={
+        "curp": CURP_A, "full_name": "Ana Pérez López", "campus_id": campus_id})).json()
+    await client.post(f"{API}/students", json={
+        "curp": CURP_B, "full_name": "Ana Gómez Ruiz", "campus_id": campus_id})
+    for q in ("pérez ana", "Ana López", ana["enrollment_number"], "lóp"):
+        found = (await client.get(f"{API}/students", params={"q": q})).json()
+        assert [s["id"] for s in found] == [ana["id"]], q
+    assert len((await client.get(f"{API}/students", params={"q": "ana"})).json()) == 2

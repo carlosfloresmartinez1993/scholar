@@ -11,6 +11,7 @@ import {
   Receipt,
   Search,
 } from "lucide-react";
+import { useDebouncedValue } from "@/lib/use-debounced";
 import { api, ApiError } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {
@@ -154,6 +155,7 @@ function CajaBody() {
   const { data: me } = useMe();
   const { data: institution } = useInstitution();
   const [query, setQuery] = useState("");
+  const typed = useDebouncedValue(query.trim());
   const [student, setStudent] = useState<Student | null>(null);
 
   // Deep link (?studentId=): preload the student straight into Caja.
@@ -177,9 +179,10 @@ function CajaBody() {
     isError: searchError,
     refetch: refetchSearch,
   } = useQuery({
-    queryKey: queryKeys.students(query),
-    queryFn: () => api<Student[]>(`/students?q=${encodeURIComponent(query)}&limit=8`),
-    enabled: query.trim().length >= 2 && !student,
+    queryKey: queryKeys.students(typed),
+    queryFn: () => api<Student[]>(`/students?q=${encodeURIComponent(typed)}&limit=8`),
+    enabled: typed.length >= 2 && !student,
+    placeholderData: (previous) => previous,
   });
 
   const {
@@ -262,7 +265,7 @@ function CajaBody() {
                 <Input
                   autoFocus
                   className="pl-9"
-                  placeholder="Cobrar a un alumno — nombre o matrícula…"
+                  placeholder="Cobrar a un alumno — nombre, apellidos, matrícula o número de control…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />

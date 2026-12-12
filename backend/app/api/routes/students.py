@@ -97,6 +97,7 @@ from app.services.plan_change import (
 )
 from app.services.leave import apply_leave, apply_return, leave_preview, return_proposal
 from app.services.roles import access_of
+from app.services.search import student_search_clause
 from app.services.student_overview import student_overview
 from app.services.portal import credentials_email, grant_portal_access
 from app.services.promotion import promote_cycle
@@ -143,14 +144,8 @@ async def list_students(
     if campus_id:
         ensure_in_scope(scope, campus_id)  # a ?campus_id outside membership is 403
         query = query.where(Student.campus_id == campus_id)
-    if q:
-        like = f"%{q.upper()}%"
-        query = query.where(
-            (Student.curp.like(like))  # type: ignore[attr-defined]
-            | (Student.full_name.ilike(f"%{q}%"))  # type: ignore[attr-defined]
-            | (Student.enrollment_number.like(like))  # type: ignore[attr-defined]
-            | (Student.control_number.ilike(f"%{q.strip()}%"))  # type: ignore[union-attr]
-        )
+    if (match := student_search_clause(q)) is not None:
+        query = query.where(match)
     if status:
         query = query.where(Student.status == status)
     if carrera_of_plan_version_id:

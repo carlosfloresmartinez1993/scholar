@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, Plus, Search, X } from "lucide-react";
+import { useDebouncedValue } from "@/lib/use-debounced";
 import { api, ApiError } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {
@@ -295,6 +296,7 @@ function BecaCreateDialog({
   onDone: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const typed = useDebouncedValue(query.trim());
   const [student, setStudent] = useState<Student | null>(null);
   const [form, setForm] = useState({
     name: "",
@@ -308,9 +310,10 @@ function BecaCreateDialog({
   });
 
   const { data: results } = useQuery({
-    queryKey: queryKeys.students(query),
-    queryFn: () => api<Student[]>(`/students?q=${encodeURIComponent(query)}&limit=8`),
-    enabled: query.trim().length >= 2 && !student,
+    queryKey: queryKeys.students(typed),
+    queryFn: () => api<Student[]>(`/students?q=${encodeURIComponent(typed)}&limit=8`),
+    enabled: typed.length >= 2 && !student,
+    placeholderData: (previous) => previous,
   });
 
   // Concept-scoped becas target the inscripción tabulador; "Colegiatura" keeps

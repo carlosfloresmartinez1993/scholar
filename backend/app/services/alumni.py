@@ -27,6 +27,7 @@ from app.models import (
     StudentStatus,
     Term,
 )
+from app.services.search import student_search_clause
 from app.models.alumni import (
     AlumniDegree,
     AlumniProgramBucket,
@@ -166,13 +167,8 @@ async def alumni_rows(
         query = query.where(Student.campus_id.in_(scope))  # type: ignore[attr-defined]
     if campus_id:
         query = query.where(Student.campus_id == campus_id)
-    if q:
-        like = f"%{q.upper()}%"
-        query = query.where(
-            (Student.curp.like(like))  # type: ignore[attr-defined]
-            | (Student.full_name.ilike(f"%{q}%"))  # type: ignore[attr-defined]
-            | (Student.enrollment_number.like(like))  # type: ignore[attr-defined]
-        )
+    if (match := student_search_clause(q)) is not None:
+        query = query.where(match)
 
     records = (await session.exec(query)).all()
     # A student still enrolled in a second plan shows up twice: once for the plan

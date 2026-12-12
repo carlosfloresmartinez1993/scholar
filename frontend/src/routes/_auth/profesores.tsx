@@ -74,10 +74,13 @@ function ProfesoresPage() {
     queryKey: ["teachers"],
     queryFn: () => api<Teacher[]>("/teachers"),
   });
-  const term = search.trim().toLowerCase();
-  const shown = (teachers ?? []).filter(
-    (t) => !term || t.full_name.toLowerCase().includes(term) || t.email.toLowerCase().includes(term),
-  );
+  // every word typed, in any order, without caring about accents
+  const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const words = plain(search.trim()).split(/\s+/).filter(Boolean);
+  const shown = (teachers ?? []).filter((t) => {
+    const text = plain(`${t.full_name} ${t.email}`);
+    return words.every((w) => text.includes(w));
+  });
 
   return (
     <div className="space-y-6">

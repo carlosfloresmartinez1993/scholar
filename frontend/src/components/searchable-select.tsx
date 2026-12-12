@@ -44,9 +44,13 @@ export function SearchableSelect({
 
   const selected = options.find((o) => o.value === value) ?? null;
   const filtered = useMemo(() => {
-    const q = norm(query.trim());
-    if (!q) return options;
-    return options.filter((o) => norm(`${o.label} ${o.hint ?? ""}`).includes(q));
+    // every word typed must appear, in any order («pérez ana» finds «Ana Pérez»)
+    const words = norm(query.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return options;
+    return options.filter((o) => {
+      const text = norm(`${o.label} ${o.hint ?? ""}`);
+      return words.every((w) => text.includes(w));
+    });
   }, [options, query]);
 
   return (

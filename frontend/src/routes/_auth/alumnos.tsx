@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
+import { useDebouncedValue } from "@/lib/use-debounced";
 import { api } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type { Campus, Student, StudentStatus, UserPublic } from "@/api/types";
@@ -60,7 +61,8 @@ function AlumnosPage() {
   const canEnroll = !!me && (me.is_superuser || ENROLL_ROLES.includes(me.role));
   const canSeeDebt = !!me && (me.is_superuser || DEBT_ROLES.includes(me.role));
   const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+  // the list follows what is typed (no «Buscar» button)
+  const search = useDebouncedValue(query.trim());
 
   const { data: campuses } = useQuery({
     queryKey: queryKeys.campuses,
@@ -103,6 +105,7 @@ function AlumnosPage() {
             : ""
         }`,
       ),
+    placeholderData: (previous) => previous, // no flicker while typing
     // the query is only meaningful once we know whether to ask for the column
     enabled: !!me,
   });
@@ -136,13 +139,7 @@ function AlumnosPage() {
         )}
       </div>
 
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSearch(query.trim());
-        }}
-      >
+      <form className="flex items-center gap-2" onSubmit={(e) => e.preventDefault()}>
         <div className="relative w-96">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -154,9 +151,6 @@ function AlumnosPage() {
             className="pl-8"
           />
         </div>
-        <Button type="submit" variant="outline">
-          Buscar
-        </Button>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-44" aria-label="Filtrar por estatus">
