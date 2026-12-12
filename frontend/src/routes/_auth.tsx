@@ -35,6 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CommandPalette } from "@/components/command-palette";
 import { can, firstAllowedPath, isTeacher, permissionFor, readOnlyHere } from "@/lib/teacher";
+import { UserAvatar } from "@/components/user-photo";
 import { api } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type { UserPublic } from "@/api/types";
@@ -260,9 +261,18 @@ function AppShell() {
                     collapsed && "justify-center bg-transparent",
                   )}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary/15 text-sm font-bold text-sidebar-primary">
-                    {userInitials(me)}
-                  </span>
+                  {me?.has_photo ? (
+                    <UserAvatar
+                      userId={me.id}
+                      name={me.display_name || me.full_name || me.email}
+                      hasPhoto
+                      className="size-9 text-sm"
+                    />
+                  ) : (
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary/15 text-sm font-bold text-sidebar-primary">
+                      {userInitials(me)}
+                    </span>
+                  )}
                   {!collapsed && (
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-sidebar-foreground">

@@ -50,6 +50,14 @@ class User(UserBase, table=True):
     __tablename__ = "users"
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
+    # profile photo (profesores and staff); the file is served by
+    # GET /users/{id}/photo — the path never leaves the server
+    photo_path: str | None = Field(default=None, max_length=500)
+
+    @property
+    def has_photo(self) -> bool:
+        return self.photo_path is not None
+
     created_at: datetime = Field(default_factory=utcnow)
     # role=alumno accounts are linked 1:1 to their student row (portal access)
     student_id: uuid.UUID | None = Field(
@@ -112,6 +120,7 @@ class UserPublic(UserBase):
     permissions: list[str] = []
     own_subjects_only: bool = False
     role_name: str = ""
+    has_photo: bool = False
 
 
 class ProfileUpdate(SQLModel):

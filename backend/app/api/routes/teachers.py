@@ -6,7 +6,7 @@ import html
 import secrets
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import EmailStr
 from sqlmodel import Field, SQLModel, func, select
@@ -17,6 +17,7 @@ from app.api.deps import (
     SessionDep,
 )
 from app.core.security import get_password_hash
+from app.services.user_photos import remove_user_photo, set_user_photo
 from app.models import (
     Campus,
     Group,
@@ -112,6 +113,7 @@ def _public(user: User, profile: TeacherProfile | None, campuses: list, classes_
         "max_degree": profile.max_degree if profile else "",
         "cv_summary": profile.cv_summary if profile else "",
         "classes_now": classes_now,  # materias assigned in open cycles
+        "has_photo": user.has_photo,
     }
 
 
@@ -242,6 +244,23 @@ async def update_teacher(
                  entity="user", entity_id=str(user.id),
                  detail=", ".join(sorted(k for k in changes if k != "cv_summary")))
     await session.commit()
+    return await get_teacher(session, current_user, user_id)
+
+
+@router.post("/{user_id}/photo")
+async def upload_teacher_photo(
+    session: SessionDep, current_user: CanProfesoresEdit, user_id: uuid.UUID, file: UploadFile,
+) -> dict:
+    """Profesores: staff puts the teacher's photo (they can also do it from Mi perfil)."""
+    await set_user_photo(session, await _teacher(session, user_id), file, current_user.email)
+    return await get_teacher(session, current_user, user_id)
+
+
+@router.delete("/{user_id}/photo")
+async def delete_teacher_photo(
+    session: SessionDep, current_user: CanProfesoresEdit, user_id: uuid.UUID,
+) -> dict:
+    await remove_user_photo(session, await _teacher(session, user_id), current_user.email)
     return await get_teacher(session, current_user, user_id)
 
 

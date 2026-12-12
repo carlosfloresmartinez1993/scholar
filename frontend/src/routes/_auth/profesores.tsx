@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FileUp, Pencil, Plus } from "lucide-react";
 import { Paginator, usePaged } from "@/components/paginator";
+import { UserAvatar, UserPhotoDialog, photoForm } from "@/components/user-photo";
 import { api, apiUpload, ApiError } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import { formatDate } from "@/lib/format";
@@ -49,6 +50,7 @@ interface Teacher {
   max_degree: string;
   cv_summary: string;
   classes_now: number;
+  has_photo?: boolean;
 }
 
 interface TeacherDetail extends Teacher {
@@ -109,6 +111,7 @@ function ProfesoresPage() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-14" aria-label="Fotografía" />
               <TableHead>Nombre</TableHead>
               <TableHead>Correo</TableHead>
               <TableHead>Grado máximo</TableHead>
@@ -132,6 +135,9 @@ function ProfesoresPage() {
                 className={cn("cursor-pointer", t.id === selected && "bg-muted/60")}
                 onClick={() => setSelected(t.id === selected ? null : t.id)}
               >
+                <TableCell>
+                  <UserAvatar userId={t.id} name={t.full_name} hasPhoto={t.has_photo} className="size-8 text-xs" />
+                </TableCell>
                 <TableCell className="font-semibold">{t.full_name}</TableCell>
                 <TableCell className="text-muted-foreground">{t.email}</TableCell>
                 <TableCell>{t.max_degree || "—"}</TableCell>
@@ -186,6 +192,21 @@ function TeacherFicha({
     queryFn: () => api<TeacherDetail>(`/teachers/${teacherId}`),
   });
   const [docTitle, setDocTitle] = useState("");
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoVersion, setPhotoVersion] = useState(0);
+  const photoChanged = () => {
+    queryClient.invalidateQueries({ queryKey: ["teacher", teacherId] });
+    queryClient.invalidateQueries({ queryKey: ["teachers"] });
+    setPhotoVersion(Date.now());
+  };
+  const removePhoto = useMutation({
+    mutationFn: () => api(`/teachers/${teacherId}/photo`, { method: "DELETE" }),
+    onSuccess: () => {
+      photoChanged();
+      toast.success("Fotografía quitada");
+    },
+    onError: (e) => toast.error(errorText(e, "No se pudo quitar la foto")),
+  });
   const upload = useMutation({
     mutationFn: (file: File) => {
       const form = new FormData();
@@ -208,6 +229,31 @@ function TeacherFicha({
   return (
     <section className="space-y-5 rounded-md border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-4">
+        <div className="flex flex-col items-center gap-1">
+          <UserAvatar
+            userId={t.id}
+            name={t.full_name}
+            hasPhoto={t.has_photo}
+            version={photoVersion}
+            className="size-20 text-2xl"
+          />
+          <div className="flex gap-1">
+            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setPhotoOpen(true)}>
+              {t.has_photo ? "Cambiar foto" : "Poner foto"}
+            </Button>
+            {t.has_photo && (
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs text-muted-foreground"
+                onClick={() => removePhoto.mutate()}
+              >
+                · Quitar
+              </Button>
+            )}
+          </div>
+        </div>
         <div>
           <h2 className="text-xl font-bold">{t.full_name}</h2>
           <p className="text-sm text-muted-foreground">
@@ -215,6 +261,15 @@ function TeacherFicha({
             {t.cedula_profesional ? ` · Cédula ${t.cedula_profesional}` : ""}
           </p>
         </div>
+        </div>
+        <UserPhotoDialog
+          open={photoOpen}
+          onOpenChange={setPhotoOpen}
+          title="Fotografía del profesor"
+          name={t.full_name}
+          upload={(blob) => apiUpload(`/teachers/${teacherId}/photo`, photoForm(blob))}
+          onSaved={photoChanged}
+        />
         <Button variant="outline" onClick={() => onEdit(t)}>
           <Pencil className="size-4" /> Editar
         </Button>

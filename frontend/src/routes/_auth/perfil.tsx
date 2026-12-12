@@ -3,12 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { BadgeCheck, MailCheck } from "lucide-react";
-import { api, ApiError } from "@/api/client";
+import { api, apiUpload, ApiError } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type { UserPosition, UserPublic } from "@/api/types";
 import { POSITION_LABELS, ROLE_LABELS } from "@/lib/format";
 import { userInitials } from "@/routes/_auth";
 import { Button } from "@/components/ui/button";
+import { UserAvatar, UserPhotoDialog, photoForm } from "@/components/user-photo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,17 +28,59 @@ export const Route = createFileRoute("/_auth/perfil")({
 const NO_POSITION = "__none__";
 
 function PerfilPage() {
+  const queryClient = useQueryClient();
   const { data: me } = useQuery({
     queryKey: queryKeys.me,
     queryFn: () => api<UserPublic>("/auth/me"),
   });
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoVersion, setPhotoVersion] = useState(0);
+  const photoSaved = (user?: UserPublic) => {
+    if (user) queryClient.setQueryData(queryKeys.me, user);
+    queryClient.invalidateQueries({ queryKey: queryKeys.me });
+    setPhotoVersion(Date.now());
+  };
+  const removePhoto = useMutation({
+    mutationFn: () => api<UserPublic>("/users/me/photo", { method: "DELETE" }),
+    onSuccess: (user) => {
+      photoSaved(user);
+      toast.success("Fotografía quitada");
+    },
+  });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center gap-4">
-        <span className="flex size-14 items-center justify-center rounded-full bg-muted text-xl font-bold">
-          {userInitials(me)}
-        </span>
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-col items-center gap-1">
+          {me ? (
+            <UserAvatar
+              userId={me.id}
+              name={me.display_name || me.full_name || me.email}
+              hasPhoto={me.has_photo}
+              version={photoVersion}
+              className="size-20 text-2xl"
+            />
+          ) : (
+            <span className="flex size-20 items-center justify-center rounded-full bg-muted text-2xl font-bold">
+              {userInitials(me)}
+            </span>
+          )}
+          <div className="flex gap-1">
+            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setPhotoOpen(true)}>
+              {me?.has_photo ? "Cambiar foto" : "Poner foto"}
+            </Button>
+            {me?.has_photo && (
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs text-muted-foreground"
+                onClick={() => removePhoto.mutate()}
+              >
+                · Quitar
+              </Button>
+            )}
+          </div>
+        </div>
         <div>
           <h1 className="text-3xl">Mi perfil</h1>
           <p className="text-sm text-muted-foreground">
@@ -48,6 +91,15 @@ function PerfilPage() {
         </div>
       </div>
 
+      {me && (
+        <UserPhotoDialog
+          open={photoOpen}
+          onOpenChange={setPhotoOpen}
+          title="Mi fotografía"
+          name={me.display_name || me.full_name || me.email}
+          upload={(blob) => apiUpload<UserPublic>("/users/me/photo", photoForm(blob)).then(photoSaved)}
+        />
+      )}
       {me && <ProfileCard me={me} />}
       {me && <RecoveryEmailCard me={me} />}
       <PasswordCard />

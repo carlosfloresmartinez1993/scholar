@@ -167,6 +167,7 @@ export type UserPosition =
 
 export interface UserPublic {
   id: string;
+  has_photo?: boolean; // profile photo (GET /users/{id}/photo)
   email: string;
   full_name: string;
   /** Preferred display name (profile settings); falls back to full_name. */

@@ -8,10 +8,12 @@ import secrets
 import uuid
 from datetime import timedelta
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlmodel import select
 
 from app.api.deps import (
+    AnyStaff,
     CanUsersRead,
     CanUsuariosEdit,
     CurrentUser,
@@ -34,6 +36,7 @@ from app.models import (
 from app.models.common import utcnow
 from app.services import audit
 from app.services.email import send_email
+from app.services.user_photos import remove_user_photo, set_user_photo, user_photo_response
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -42,6 +45,24 @@ RECOVERY_RESEND_SECONDS = 60
 
 
 # --- Self-service profile (current user) --------------------------------------
+
+@router.post("/me/photo")
+async def upload_my_photo(session: SessionDep, current_user: CurrentUser, file: UploadFile) -> UserPublic:
+    """Mi perfil: the signed-in user puts their own photo."""
+    user = await set_user_photo(session, current_user, file, current_user.email)
+    return await build_user_public(session, user)
+
+
+@router.delete("/me/photo")
+async def delete_my_photo(session: SessionDep, current_user: CurrentUser) -> UserPublic:
+    user = await remove_user_photo(session, current_user, current_user.email)
+    return await build_user_public(session, user)
+
+
+@router.get("/{user_id}/photo")
+async def get_user_photo(session: SessionDep, _: AnyStaff, user_id: uuid.UUID) -> FileResponse:
+    return user_photo_response(await session.get(User, user_id))
+
 
 @router.patch("/me/profile")
 async def update_my_profile(
