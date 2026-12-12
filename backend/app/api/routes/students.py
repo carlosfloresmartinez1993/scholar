@@ -76,6 +76,7 @@ from app.services import audit, calendar, treasury
 from app.services.academics import current_group, internal_group_clause, require_operable_rvoe
 from app.services.email import send_email
 from app.services.enrollment import (
+    ensure_control_number_free,
     add_subjects_core,
     create_student_core,
     enroll_in_other_group,
@@ -148,6 +149,7 @@ async def list_students(
             (Student.curp.like(like))  # type: ignore[attr-defined]
             | (Student.full_name.ilike(f"%{q}%"))  # type: ignore[attr-defined]
             | (Student.enrollment_number.like(like))  # type: ignore[attr-defined]
+            | (Student.control_number.ilike(f"%{q.strip()}%"))  # type: ignore[union-attr]
         )
     if status:
         query = query.where(Student.status == status)
@@ -217,6 +219,10 @@ async def update_student(
     changes = body.model_dump(exclude_unset=True)
     if changes.get("campus_id") is not None:
         ensure_in_scope(scope, changes["campus_id"])  # can't move into a foreign campus
+    if "control_number" in changes:
+        await ensure_control_number_free(
+            session, student.institution_id, changes["control_number"], except_id=student.id
+        )
     old = {k: str(getattr(student, k)) for k in changes}
     for k, v in changes.items():
         setattr(student, k, v)

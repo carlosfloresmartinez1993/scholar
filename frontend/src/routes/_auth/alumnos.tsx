@@ -149,7 +149,7 @@ function AlumnosPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por nombre, CURP o matrícula…"
+            placeholder="Buscar por nombre, CURP, matrícula o número de control…"
             aria-label="Buscar alumnos"
             className="pl-8"
           />
@@ -231,6 +231,11 @@ function AlumnosPage() {
                 </TableCell>
                 <TableCell className="font-semibold" data-numeric>
                   {s.enrollment_number}
+                  {s.control_number && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Control {s.control_number}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="font-semibold">{s.full_name}</TableCell>
                 <TableCell data-numeric className="text-muted-foreground">

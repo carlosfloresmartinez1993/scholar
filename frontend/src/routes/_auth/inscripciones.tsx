@@ -99,6 +99,7 @@ interface WizardData {
   // RENAPO code, «NE» = nacido en el extranjero (name is derived on submit)
   birth_state: string;
   curp: string;
+  control_number: string; // opcional, distinto de la matrícula
   // 2. domicilio
   street: string;
   ext_no: string;
@@ -140,7 +141,7 @@ interface WizardData {
 
 const INITIAL: WizardData = {
   last_name_p: "", last_name_m: "", first_names: "",
-  sex: "", birth_date: "", birth_state: "", curp: "",
+  sex: "", birth_date: "", birth_state: "", curp: "", control_number: "",
   street: "", ext_no: "", int_no: "", address_reference: "",
   address_country: "México", address_state: "", municipio: "", locality: "",
   colonia: "", postal_code: "",
@@ -317,6 +318,7 @@ function EnrollmentWizard() {
         enable_portal_access: data.enablePortal,
         student: {
           curp: data.curp.trim().toUpperCase(),
+          control_number: data.control_number.trim() || null,
           first_names: data.first_names.trim(),
           last_name_p: data.last_name_p.trim(),
           last_name_m: clean(data.last_name_m),
@@ -550,6 +552,11 @@ function EnrollmentWizard() {
                         : `Formato de CURP inválido (${data.curp.length}/18 caracteres)`}
                   </p>
                 </div>
+                <Field label="Número de control (opcional)" id="w-control">
+                  <Input id="w-control" maxLength={32} value={data.control_number}
+                    onChange={(e) => set({ control_number: e.target.value })}
+                    placeholder="Se puede capturar después" />
+                </Field>
               </div>
             )}
 
@@ -924,6 +931,9 @@ function EnrollmentWizard() {
                   <dl className="mt-3 grid gap-x-8 gap-y-1.5 text-sm sm:grid-cols-2">
                     <SummaryRow label="Alumno" value={fullName || "—"} />
                     <SummaryRow label="CURP" value={data.curp || "—"} mono />
+                    {data.control_number.trim() && (
+                      <SummaryRow label="Número de control" value={data.control_number.trim()} mono />
+                    )}
                     <SummaryRow label="Ciclo" value={termName} />
                     <SummaryRow label="Plantel" value={campusName} />
                     <SummaryRow label="Carrera" value={programName} />

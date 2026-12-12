@@ -40,6 +40,24 @@ MAX_MATRICULA_LEN = 32  # Student.enrollment_number column width
 MAX_FOLIO_NUMBER = 2_147_483_647  # folio_counters.last_number is an int4
 
 
+async def ensure_control_number_free(
+    session: AsyncSession, institution_id, control_number: str | None, *, except_id=None
+) -> None:
+    """The número de control is optional, but two students never share one."""
+    if not control_number:
+        return
+    query = select(Student.full_name).where(
+        Student.institution_id == institution_id, Student.control_number == control_number
+    )
+    if except_id is not None:
+        query = query.where(Student.id != except_id)
+    owner = (await session.exec(query)).first()
+    if owner:
+        raise HTTPException(
+            status_code=409, detail=f"El número de control {control_number} ya es de {owner}"
+        )
+
+
 async def create_student_core(
     session: AsyncSession,
     institution: Institution,
@@ -62,6 +80,7 @@ async def create_student_core(
     ).first()
     if dup:
         raise HTTPException(status_code=409, detail="Ya existe un alumno con esa CURP (RT-09)")
+    await ensure_control_number_free(session, institution.id, body.control_number)
     prefix = institution.short_name[:4].upper()
     if enrollment_number is not None:
         return await _create_with_matricula(

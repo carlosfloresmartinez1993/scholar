@@ -236,6 +236,15 @@ export function StudentHeader({
               {student.enrollment_number}
             </span>
             {" · "}
+            No. de control{" "}
+            {student.control_number ? (
+              <span data-numeric className="font-bold text-foreground">
+                {student.control_number}
+              </span>
+            ) : (
+              <span className="italic">sin capturar</span>
+            )}
+            {" · "}
             {campusName}
             {overview?.program && ` · ${overview.program}`}
             {overview?.plan_label && ` · ${overview.plan_label}`}

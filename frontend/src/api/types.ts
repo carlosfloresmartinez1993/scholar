@@ -373,6 +373,7 @@ export interface Student {
   institution_id: string;
   campus_id: string;
   curp: string;
+  control_number?: string | null; // número de control (distinto de la matrícula)
   full_name: string;
   email: string;
   phone: string;

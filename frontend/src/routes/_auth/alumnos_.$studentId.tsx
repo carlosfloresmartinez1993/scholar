@@ -289,6 +289,7 @@ function DatosTab({ student }: { student: Student }) {
     full_name: student.full_name,
     email: student.email,
     phone: student.phone,
+    control_number: student.control_number ?? "",
     status: student.status as StudentStatus,
     campus_id: student.campus_id,
   });
@@ -331,6 +332,7 @@ function DatosTab({ student }: { student: Student }) {
                 full_name: student.full_name,
                 email: student.email,
                 phone: student.phone,
+                control_number: student.control_number ?? "",
                 status: student.status,
                 campus_id: student.campus_id,
               });
@@ -342,6 +344,7 @@ function DatosTab({ student }: { student: Student }) {
         </div>
         <DetailRow label="CURP" value={student.curp} />
         <DetailRow label="Matrícula" value={student.enrollment_number} />
+        <DetailRow label="Número de control" value={student.control_number || "Sin capturar"} />
         <DetailRow label="Email" value={student.email || "—"} />
         <DetailRow label="Teléfono" value={student.phone || "—"} />
         <DetailRow label="Plantel" value={campusName} />
@@ -375,6 +378,16 @@ function DatosTab({ student }: { student: Student }) {
                   onChange={(e) =>
                     setForm({ ...form, full_name: e.target.value })
                   }
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="d-control">Número de control</Label>
+                <Input
+                  id="d-control"
+                  maxLength={32}
+                  value={form.control_number}
+                  placeholder="Opcional — distinto de la matrícula"
+                  onChange={(e) => setForm({ ...form, control_number: e.target.value })}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">

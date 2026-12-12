@@ -42,6 +42,9 @@ class StudentBase(SQLModel):
     phone: str = Field(default="", max_length=32)  # móvil
     status: StudentStatus = StudentStatus.activo
     admission_type: AdmissionType = AdmissionType.nuevo_ingreso
+    # número de control: the institution's own id for the student, apart from the
+    # matrícula Scholar assigns. Optional (captured later), unique when given.
+    control_number: str | None = Field(default=None, max_length=32)
     # --- wizard capture (all optional; full_name stays the source of truth) ---
     last_name_p: str | None = Field(default=None, max_length=100)
     last_name_m: str | None = Field(default=None, max_length=100)
@@ -70,6 +73,12 @@ class StudentBase(SQLModel):
     previous_gpa: float | None = Field(default=None, ge=0, le=10)
     enrollment_notes: str | None = Field(default=None, max_length=1000)
 
+    @field_validator("control_number")
+    @classmethod
+    def _clean_control_number(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        return v or None
+
     @field_validator("curp")
     @classmethod
     def _valid_curp(cls, v: str) -> str:
@@ -94,6 +103,7 @@ class Student(StudentBase, table=True):
     __table_args__ = (
         UniqueConstraint("institution_id", "curp", name="uq_student_curp"),
         UniqueConstraint("institution_id", "enrollment_number", name="uq_student_matricula"),
+        UniqueConstraint("institution_id", "control_number", name="uq_student_control_number"),
     )
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     institution_id: uuid.UUID = Field(foreign_key="institutions.id", index=True)
@@ -156,6 +166,7 @@ class StudentCreate(StudentBase):
 
 class StudentUpdate(SQLModel):
     full_name: str | None = None
+    control_number: str | None = None
     email: str | None = None
     phone: str | None = None
     status: StudentStatus | None = None
@@ -183,6 +194,12 @@ class StudentUpdate(SQLModel):
     previous_school: str | None = None
     previous_gpa: float | None = Field(default=None, ge=0, le=10)
     enrollment_notes: str | None = None
+
+    @field_validator("control_number")
+    @classmethod
+    def _clean_control_number(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        return v or None
 
     @field_validator("postal_code")
     @classmethod
