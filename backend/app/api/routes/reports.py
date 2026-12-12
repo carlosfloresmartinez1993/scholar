@@ -1,20 +1,43 @@
-"""Reportes de servicios escolares (matrícula)."""
+"""Reportes de servicios escolares: matrícula y reprobados, en pantalla, Excel y PDF."""
 import uuid
 from datetime import date
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from sqlmodel import select
 
 from app.api.deps import CampusScope, CanReportes, SessionDep, ensure_in_scope
+from app.api.routes.catalog import get_default_institution
 from app.models import EducationLevel, Term
-from app.services.enrollment_report import STATUS_LABELS, matricula_report, matricula_xlsx
+from app.services.enrollment_report import STATUS_LABELS, matricula_report, matricula_table
+from app.services.failed_report import COLUMNS as FAILED_COLUMNS
+from app.services.failed_report import failed_report, failed_table
+from app.services.report_export import file_response, table_pdf, table_xlsx
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+FORMATS = ("excel", "pdf")
 
 
-async def _rows(session, scope, view, status, term_id, date_from, date_to, campus_id, level,
-                program_id, period_number, group_id):
+def _check_format(fmt: str) -> None:
+    if fmt not in FORMATS:
+        raise HTTPException(status_code=404, detail="Formato no disponible")
+
+
+async def _export(session, fmt: str, title: str, subtitle: str, columns, rows, filename: str):
+    if fmt == "excel":
+        return file_response(table_xlsx(title, subtitle, columns, rows), fmt, filename)
+    institution = await get_default_institution(session)
+    return file_response(table_pdf(title, subtitle, columns, rows, institution.name), fmt, filename)
+
+
+def _today() -> str:
+    return date.today().strftime("%d/%m/%Y")
+
+
+# --- Matrícula ----------------------------------------------------------------
+
+async def _matricula_rows(session, scope, view, status, term_id, date_from, date_to, campus_id,
+                          level, program_id, period_number, group_id):
     if campus_id:
         ensure_in_scope(scope, campus_id)
     return await matricula_report(
@@ -41,13 +64,14 @@ async def matricula(
     """Alumnos por estatus (activos por omisión), dados de baja en un rango de fechas
     o inscritos en un ciclo, filtrados por plantel, nivel, carrera, cuatrimestre y
     grupo. Una fila por alumno."""
-    return await _rows(session, scope, view, status, term_id, date_from, date_to, campus_id,
-                       level, program_id, period_number, group_id)
+    return await _matricula_rows(session, scope, view, status, term_id, date_from, date_to,
+                                 campus_id, level, program_id, period_number, group_id)
 
 
-@router.get("/matricula/excel")
-async def matricula_excel(
+@router.get("/matricula/{fmt}")
+async def matricula_file(
     session: SessionDep, _: CanReportes, scope: CampusScope,
+    fmt: str,
     view: str = "estatus",
     status: str | None = "activo",
     term_id: uuid.UUID | None = None,
@@ -59,9 +83,10 @@ async def matricula_excel(
     period_number: int | None = None,
     group_id: uuid.UUID | None = None,
 ) -> Response:
-    """El mismo reporte en Excel."""
-    rows = await _rows(session, scope, view, status, term_id, date_from, date_to, campus_id,
-                       level, program_id, period_number, group_id)
+    """El mismo reporte en Excel (`excel`) o PDF (`pdf`)."""
+    _check_format(fmt)
+    rows = await _matricula_rows(session, scope, view, status, term_id, date_from, date_to,
+                                 campus_id, level, program_id, period_number, group_id)
     if view == "inscritos":
         term = await session.get(Term, term_id)
         title = f"Alumnos inscritos en el ciclo {term.name}" if term else "Alumnos inscritos"
@@ -77,9 +102,61 @@ async def matricula_excel(
         label = STATUS_LABELS.get(status or "", "")
         title = f"Alumnos con estatus «{label}»" if label else "Alumnos (todos los estatus)"
     levels = {lv.code: lv.name for lv in (await session.exec(select(EducationLevel))).all()}
-    content = matricula_xlsx(rows, view, title, levels)
-    return Response(
-        content,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": 'attachment; filename="matricula.xlsx"'},
+    columns, shown = matricula_table(rows, view, levels)
+    return await _export(session, fmt, title, f"{len(rows)} alumnos · generado el {_today()}",
+                         columns, shown, f"matricula-{view}")
+
+
+# --- Reprobados -----------------------------------------------------------------
+
+@router.get("/reprobados")
+async def reprobados(
+    session: SessionDep, _: CanReportes, scope: CampusScope,
+    term_id: uuid.UUID | None = None,
+    only_pending: bool = False,
+    level: str | None = None,
+    program_id: uuid.UUID | None = None,
+    period_number: int | None = None,
+    group_id: uuid.UUID | None = None,
+    plan_subject_id: uuid.UUID | None = None,
+    teacher_id: uuid.UUID | None = None,
+) -> dict:
+    """Materias reprobadas (calificación final) por materia, grupo, carrera y profesor,
+    de un ciclo o de todos, y el índice de reprobación de cada materia de grupo."""
+    return await failed_report(
+        session, scope, term_id=term_id, only_pending=only_pending, level=level,
+        program_id=program_id, period_number=period_number, group_id=group_id,
+        plan_subject_id=plan_subject_id, teacher_id=teacher_id,
     )
+
+
+@router.get("/reprobados/{fmt}")
+async def reprobados_file(
+    session: SessionDep, _: CanReportes, scope: CampusScope,
+    fmt: str,
+    term_id: uuid.UUID | None = None,
+    only_pending: bool = False,
+    level: str | None = None,
+    program_id: uuid.UUID | None = None,
+    period_number: int | None = None,
+    group_id: uuid.UUID | None = None,
+    plan_subject_id: uuid.UUID | None = None,
+    teacher_id: uuid.UUID | None = None,
+) -> Response:
+    """El reporte de reprobados en Excel (`excel`) o PDF (`pdf`)."""
+    _check_format(fmt)
+    data = await failed_report(
+        session, scope, term_id=term_id, only_pending=only_pending, level=level,
+        program_id=program_id, period_number=period_number, group_id=group_id,
+        plan_subject_id=plan_subject_id, teacher_id=teacher_id,
+    )
+    rows = data["rows"]
+    term = await session.get(Term, term_id) if term_id else None
+    title = "Alumnos reprobados" + (f" · ciclo {term.name}" if term else " · todos los ciclos")
+    if only_pending:
+        title += " (pendientes de acreditar)"
+    students = len({r["student_id"] for r in rows})
+    subtitle = (f"{len(rows)} materias reprobadas · {students} alumnos · "
+                f"generado el {_today()}")
+    return await _export(session, fmt, title, subtitle, FAILED_COLUMNS, failed_table(rows),
+                         "reprobados")

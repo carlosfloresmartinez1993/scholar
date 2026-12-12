@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/empty-state";
 import { MatriculaReport } from "@/components/matricula-report";
+import { FailedReport } from "@/components/failed-report";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -53,12 +54,13 @@ export const Route = createFileRoute("/_auth/reportes")({
 
 function ReportesPage() {
   const [area, setArea] = useState<"escolar" | "tesoreria">("escolar");
+  const [report, setReport] = useState<"matricula" | "reprobados" | "sep">("matricula");
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold">Reportes</h1>
         <p className="text-sm text-muted-foreground">
-          Matrícula de alumnos; cobranza, cartera vencida, becas y exportación SEP.
+          Matrícula, reprobados y exportación SEP; cobranza, cartera vencida y becas.
         </p>
       </div>
       <Tabs value={area} onValueChange={(v) => setArea(v as "escolar" | "tesoreria")}>
@@ -69,8 +71,16 @@ function ReportesPage() {
       </Tabs>
       {area === "escolar" ? (
         <>
-          <MatriculaReport />
-          <SepExportSection />
+          <Tabs value={report} onValueChange={(v) => setReport(v as typeof report)}>
+            <TabsList>
+              <TabsTrigger value="matricula">Matrícula</TabsTrigger>
+              <TabsTrigger value="reprobados">Reprobados</TabsTrigger>
+              <TabsTrigger value="sep">Exportación SEP</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {report === "matricula" && <MatriculaReport />}
+          {report === "reprobados" && <FailedReport />}
+          {report === "sep" && <SepExportSection />}
         </>
       ) : (
         <>

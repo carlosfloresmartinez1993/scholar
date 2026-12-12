@@ -5,9 +5,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { Download, Search, Users } from "lucide-react";
-import { api, apiDownload } from "@/api/client";
+import { Search, Users } from "lucide-react";
+import { api } from "@/api/client";
 import type { Group, StudentStatus, Term } from "@/api/types";
 import { formatDate, STUDENT_STATUS_LABELS } from "@/lib/format";
 import { useLevelLabel } from "@/lib/levels";
@@ -16,6 +15,15 @@ import { useDebouncedValue } from "@/lib/use-debounced";
 import { DateRangeFilter, presetRange, type DateRange } from "@/components/date-range-filter";
 import { Paginator, usePaged } from "@/components/paginator";
 import { EmptyState } from "@/components/empty-state";
+import {
+  ALL,
+  ExportButtons,
+  FilterSelect,
+  norm,
+  Stat,
+  uniq,
+  uniqBy,
+} from "@/components/report-parts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,13 +31,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -40,7 +41,6 @@ import {
 } from "@/components/ui/table";
 
 type View = "activos" | "bajas" | "inscritos" | "estatus";
-const ALL = "__all__";
 
 interface MatriculaRow {
   student_id: string;
@@ -77,12 +77,6 @@ const VIEW_HINTS: Record<View, string> = {
   estatus: "Los alumnos en el estatus que elijas; los que ya no cursan muestran su último grupo.",
 };
 
-const norm = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
-
 /** The ciclo in course today, else the most recent one. */
 function defaultTerm(terms: Term[]): string {
   const today = new Date().toLocaleDateString("sv-SE");
@@ -105,7 +99,6 @@ export function MatriculaReport() {
   const [group, setGroup] = useState(ALL);
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search);
-  const [downloading, setDownloading] = useState(false);
 
   const { data: terms } = useQuery({
     queryKey: ["terms"],
@@ -196,21 +189,14 @@ export function MatriculaReport() {
     q,
   ]);
 
-  async function downloadExcel() {
+  const exportQuery = useMemo(() => {
     const p = new URLSearchParams(base);
     if (level !== ALL) p.set("level", level);
     if (program !== ALL) p.set("program_id", program);
     if (period !== ALL) p.set("period_number", period);
     if (group !== ALL) p.set("group_id", group);
-    setDownloading(true);
-    try {
-      await apiDownload(`/reports/matricula/excel?${p}`, `matricula-${view}.xlsx`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo descargar el Excel");
-    } finally {
-      setDownloading(false);
-    }
-  }
+    return p.toString();
+  }, [base, level, program, period, group]);
 
   const women = filtered.filter((r) => r.sex === "F").length;
   const men = filtered.filter((r) => r.sex === "M").length;
@@ -222,14 +208,12 @@ export function MatriculaReport() {
           <h2 className="text-xl font-bold">Matrícula</h2>
           <p className="text-sm text-muted-foreground">{VIEW_HINTS[view]}</p>
         </div>
-        <Button
-          variant="outline"
-          onClick={downloadExcel}
-          disabled={downloading || !filtered.length}
-        >
-          <Download className="mr-2 h-4 w-4" />
-          {downloading ? "Generando…" : "Descargar Excel"}
-        </Button>
+        <ExportButtons
+          path="/reports/matricula"
+          query={exportQuery}
+          filename={`matricula-${view}`}
+          disabled={!filtered.length}
+        />
       </div>
 
       <Tabs
@@ -469,70 +453,6 @@ export function MatriculaReport() {
         </>
       )}
     </section>
-  );
-}
-
-// --- piezas -------------------------------------------------------------------------
-
-function uniq<T>(values: (T | null | undefined)[]): T[] {
-  return [...new Set(values.filter((v): v is T => v !== null && v !== undefined))];
-}
-
-function uniqBy<T>(
-  rows: T[],
-  key: (r: T) => string | null,
-  label: (r: T) => string,
-): { value: string; label: string }[] {
-  const seen = new Map<string, string>();
-  for (const r of rows) {
-    const k = key(r);
-    if (k && !seen.has(k)) seen.set(k, label(r));
-  }
-  return [...seen.entries()]
-    .map(([value, l]) => ({ value, label: l }))
-    .sort((a, b) => a.label.localeCompare(b.label, "es"));
-}
-
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  options,
-  wide,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-  wide?: boolean;
-}) {
-  return (
-    <div className="space-y-1">
-      <Label>{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className={wide ? "w-72" : "w-44"}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <Card className="rounded-md">
-      <CardContent className="p-4">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="text-2xl font-bold tabular-nums">{value}</p>
-      </CardContent>
-    </Card>
   );
 }
 

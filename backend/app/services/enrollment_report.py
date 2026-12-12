@@ -14,7 +14,6 @@ Excel share the same columns:
 Filters by plantel, nivel, carrera, cuatrimestre and grupo apply to the group of
 each row. Recognition groups (internal) and «materia en otro grupo» never count.
 """
-import io
 import re
 import uuid
 from datetime import date, datetime, time, timedelta
@@ -37,6 +36,7 @@ from app.models import (
     Term,
 )
 from app.services.academics import internal_group_clause
+from app.services.report_export import Column
 
 VIEWS = ("estatus", "bajas", "inscritos")
 STATUS_LABELS = {
@@ -290,30 +290,36 @@ async def matricula_report(
     return sorted(rows, key=lambda r: r["full_name"])
 
 
-# --- Excel --------------------------------------------------------------------
+# --- Excel / PDF --------------------------------------------------------------
 
 _COLUMNS = [
-    ("enrollment_number", "Matrícula"),
-    ("control_number", "Número de control"),
-    ("full_name", "Nombre"),
-    ("curp", "CURP"),
-    ("sex", "Sexo"),
-    ("age", "Edad"),
-    ("campus", "Plantel"),
-    ("level", "Nivel"),
-    ("program", "Carrera"),
-    ("period_number", "Cuatrimestre"),
-    ("group", "Grupo"),
-    ("term", "Ciclo escolar"),
-    ("status", "Estatus actual"),
-    ("email", "Correo"),
-    ("phone", "Teléfono"),
+    Column("enrollment_number", "Matrícula", 13, pdf_width=17),
+    Column("control_number", "Número de control", 14, pdf_width=15, pdf_label="No. control"),
+    Column("full_name", "Nombre", 34, pdf_width=34),
+    Column("curp", "CURP", 20, pdf=False),
+    Column("sex", "Sexo", 8, pdf_width=9),
+    Column("age", "Edad", 6, align="C", pdf_width=8),
+    Column("campus", "Plantel", 18, pdf_width=18),
+    Column("level", "Nivel", 14, pdf=False),
+    Column("program", "Carrera", 32, pdf_width=30),
+    Column("period_number", "Cuatrimestre", 10, align="C", pdf_width=8, pdf_label="Cuatr."),
+    Column("group", "Grupo", 10, pdf_width=11),
+    Column("term", "Ciclo escolar", 16, pdf=False),
+    Column("status", "Estatus actual", 14, pdf_width=16),
+    Column("email", "Correo", 28, pdf=False),
+    Column("phone", "Teléfono", 14, pdf=False),
 ]
 _EXTRA = {
-    "inscritos": [("kind", "Tipo"), ("enrollment_status", "Situación en el grupo")],
-    "bajas": [("leave_date", "Fecha de baja"), ("leave_kind", "Tipo de baja"),
-              ("reason", "Motivo"), ("actor", "Registró")],
+    "inscritos": [Column("kind", "Tipo", 14, pdf_width=16),
+                  Column("enrollment_status", "Situación en el grupo", 16, pdf_width=16,
+                         pdf_label="En el grupo")],
+    "bajas": [Column("leave_date", "Fecha de baja", 11, pdf_width=14, pdf_label="Fecha"),
+              Column("leave_kind", "Tipo de baja", 14, pdf_width=16, pdf_label="Baja"),
+              Column("reason", "Motivo", 40, pdf_width=34),
+              Column("actor", "Registró", 24, pdf=False)],
 }
+# the PDF of the bajas has no room for everything: the motivo matters more
+_BAJAS_PDF_HIDDEN = {"sex", "age", "campus"}
 _VALUE_LABELS = {
     "sex": SEX_LABELS,
     "status": STATUS_LABELS,
@@ -323,37 +329,24 @@ _VALUE_LABELS = {
 }
 
 
-def matricula_xlsx(rows: list[dict], view: str, title: str, level_labels: dict[str, str]) -> bytes:
-    from openpyxl import Workbook
-    from openpyxl.styles import Font
-
+def matricula_table(rows: list[dict], view: str,
+                    level_labels: dict[str, str]) -> tuple[list[Column], list[dict]]:
+    """The columns of the view and its rows as they read (labels, dd/mm/aaaa)."""
     columns = _COLUMNS + _EXTRA.get(view, [])
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Matrícula"
-    ws.append([title])
-    ws["A1"].font = Font(bold=True, size=13)
-    ws.append([f"{len(rows)} alumnos · generado el {date.today().strftime('%d/%m/%Y')}"])
-    ws.append([])
-    ws.append([label for _, label in columns])
-    for cell in ws[4]:
-        cell.font = Font(bold=True)
+    if view == "bajas":
+        columns = [Column(**{**c.__dict__, "pdf": False}) if c.key in _BAJAS_PDF_HIDDEN else c
+                   for c in columns]
+    out = []
     for row in rows:
-        out = []
-        for key, _ in columns:
-            value = row.get(key)
-            if key == "level" and value:
-                value = level_labels.get(value, value)
-            elif key == "leave_date" and value:
-                value = date.fromisoformat(value).strftime("%d/%m/%Y")
-            elif key in _VALUE_LABELS and value:
-                value = _VALUE_LABELS[key].get(value, value)
-            out.append(value if value is not None else "")
-        ws.append(out)
-    widths = {"full_name": 34, "program": 34, "reason": 40, "email": 30, "campus": 20, "curp": 20}
-    for i, (key, _) in enumerate(columns, start=1):
-        ws.column_dimensions[ws.cell(row=4, column=i).column_letter].width = widths.get(key, 15)
-    ws.freeze_panes = "A5"
-    buffer = io.BytesIO()
-    wb.save(buffer)
-    return buffer.getvalue()
+        shown = dict(row)
+        if row.get("level"):
+            shown["level"] = level_labels.get(row["level"], row["level"])
+        if row.get("leave_date"):
+            shown["leave_date"] = date.fromisoformat(row["leave_date"]).strftime("%d/%m/%Y")
+        if row.get("period_number"):
+            shown["period_number"] = f"{row['period_number']}.º"
+        for key, labels in _VALUE_LABELS.items():
+            if row.get(key):
+                shown[key] = labels.get(row[key], row[key])
+        out.append(shown)
+    return columns, out
