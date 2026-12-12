@@ -29,6 +29,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/empty-state";
+import { MatriculaReport } from "@/components/matricula-report";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -50,19 +52,34 @@ export const Route = createFileRoute("/_auth/reportes")({
 });
 
 function ReportesPage() {
+  const [area, setArea] = useState<"escolar" | "tesoreria">("escolar");
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold">Reportes</h1>
         <p className="text-sm text-muted-foreground">
-          Cobranza, cartera vencida, becas y resumen por cuatrimestre.
+          Matrícula de alumnos; cobranza, cartera vencida, becas y exportación SEP.
         </p>
       </div>
-      <CobranzaSection />
-      <BecasSection />
-      <TermSummarySection />
-      <CarteraVencidaSection />
-      <SepExportSection />
+      <Tabs value={area} onValueChange={(v) => setArea(v as "escolar" | "tesoreria")}>
+        <TabsList>
+          <TabsTrigger value="escolar">Escolar</TabsTrigger>
+          <TabsTrigger value="tesoreria">Tesorería</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {area === "escolar" ? (
+        <>
+          <MatriculaReport />
+          <SepExportSection />
+        </>
+      ) : (
+        <>
+          <CobranzaSection />
+          <BecasSection />
+          <TermSummarySection />
+          <CarteraVencidaSection />
+        </>
+      )}
     </div>
   );
 }

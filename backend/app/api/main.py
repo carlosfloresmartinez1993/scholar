@@ -12,6 +12,7 @@ from app.api.routes import (
     health,
     integration,
     portal,
+    reports,
     roles,
     students,
     teachers,
@@ -36,3 +37,4 @@ api_router.include_router(treasury.router)
 api_router.include_router(integration.router)
 api_router.include_router(portal.router)
 api_router.include_router(audit.router)
+api_router.include_router(reports.router)

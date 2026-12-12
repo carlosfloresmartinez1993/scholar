@@ -131,6 +131,19 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return res.json();
 }
 
+/** Download a file the server generates (Excel, CSV…) with the session and campus. */
+export async function apiDownload(path: string, filename: string): Promise<void> {
+  const res = await request(path);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /** One page of a list plus how many match in all (the server's X-Total-Count). */
 export interface Page<T> {
   items: T[];
