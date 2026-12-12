@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import and_, false, or_
-from sqlmodel import select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models import (
@@ -124,7 +124,8 @@ async def search_audit(
     session: AsyncSession, *, student_id: uuid.UUID | None = None, actor: str = "",
     category: str = "", date_from: date | None = None, date_to: date | None = None,
     text: str = "", limit: int = 100, offset: int = 0,
-) -> list[dict]:
+) -> tuple[list[dict], int]:
+    """(this page's movements, how many match in all)."""
     query = select(AuditLog)
     if student_id is not None:
         ids = await _entity_ids_of_student(session, student_id)
@@ -141,16 +142,18 @@ async def search_audit(
         query = query.where(AuditLog.created_at < datetime.combine(date_to + timedelta(days=1), time.min))
     if text.strip():
         query = query.where(AuditLog.detail.ilike(f"%{text.strip()}%"))  # type: ignore[union-attr]
+    total = (await session.exec(select(func.count()).select_from(query.subquery()))).one()
     rows = list((await session.exec(
         query.order_by(AuditLog.created_at.desc()).offset(offset).limit(limit)  # type: ignore[attr-defined]
     )).all())
     about = await _students_of_rows(session, rows)
-    return [
+    page = [
         {**r.model_dump(), "student": (
             {"id": str(s.id), "full_name": s.full_name, "enrollment_number": s.enrollment_number}
             if (s := about.get(r.id)) else None)}
         for r in rows
     ]
+    return page, total
 
 
 def category_options() -> list[dict]:

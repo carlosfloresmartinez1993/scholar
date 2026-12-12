@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from sqlmodel import select
 
 from app.api.deps import (
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/audit", tags=["audit"])
 
 @router.get("")
 async def list_audit(
-    session: SessionDep, _: CanAuditoria,
+    session: SessionDep, _: CanAuditoria, response: Response,
     student_id: uuid.UUID | None = None,
     actor: str = "",
     category: str = "",
@@ -27,10 +27,12 @@ async def list_audit(
     offset: int = Query(default=0, ge=0),
 ) -> list[dict]:
     """Movements, newest first, filtered by alumno, who did it, kind, dates and text."""
-    return await search_audit(
+    rows, total = await search_audit(
         session, student_id=student_id, actor=actor, category=category,
         date_from=date_from, date_to=date_to, text=text, limit=limit, offset=offset,
     )
+    response.headers["X-Total-Count"] = str(total)
+    return rows
 
 
 @router.get("/filters")

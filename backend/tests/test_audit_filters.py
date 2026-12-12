@@ -44,7 +44,8 @@ async def test_audit_filters(client, seed):
     assert (await client.get(f"{API}/audit", params={"actor": "nadie@"})).json() == []
     tomorrow = (date.today() + timedelta(days=2)).isoformat()
     assert (await client.get(f"{API}/audit", params={"date_from": tomorrow})).json() == []
-    assert len((await client.get(f"{API}/audit", params={"limit": 2})).json()) == 2
+    two = await client.get(f"{API}/audit", params={"limit": 2})
+    assert len(two.json()) == 2 and int(two.headers["x-total-count"]) > 2
 
     filters = (await client.get(f"{API}/audit/filters")).json()
     assert "admin@inue.edu.mx" in filters["actors"]

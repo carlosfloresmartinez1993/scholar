@@ -3,9 +3,10 @@
 // movement, by dates and by text.
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { api } from "@/api/client";
+import { api, apiPage } from "@/api/client";
+import { Paginator, usePageState } from "@/components/paginator";
 import { queryKeys } from "@/api/query-keys";
 import type { AuditEntry, Student } from "@/api/types";
 import { formatDateTime } from "@/lib/format";
@@ -38,7 +39,6 @@ export const Route = createFileRoute("/_auth/auditoria")({
     typeof search.alumno === "string" ? { alumno: search.alumno } : {},
 });
 
-const PAGE = 100;
 const ALL = "__all__";
 
 interface AuditRow extends AuditEntry {
@@ -130,8 +130,10 @@ function AuditoriaPage() {
     queryFn: () => api<Student[]>("/students?limit=1000"),
   });
 
+  const filterKey = [studentId, actor, category, dateFrom, dateTo, text.trim()];
+  const { page, pageSize, setPage, setPageSize } = usePageState(filterKey);
   const params = useMemo(() => {
-    const p = new URLSearchParams({ limit: String(PAGE) });
+    const p = new URLSearchParams({ limit: String(pageSize), offset: String((page - 1) * pageSize) });
     if (studentId) p.set("student_id", studentId);
     if (actor !== ALL) p.set("actor", actor);
     if (category !== ALL) p.set("category", category);
@@ -139,15 +141,14 @@ function AuditoriaPage() {
     if (dateTo) p.set("date_to", dateTo);
     if (text.trim()) p.set("text", text.trim());
     return p.toString();
-  }, [studentId, actor, category, dateFrom, dateTo, text]);
+  }, [studentId, actor, category, dateFrom, dateTo, text, page, pageSize]);
 
-  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data, isLoading } = useQuery({
     queryKey: [...queryKeys.audit, params],
-    queryFn: ({ pageParam }) => api<AuditRow[]>(`/audit?${params}&offset=${pageParam}`),
-    initialPageParam: 0,
-    getNextPageParam: (last, pages) => (last.length === PAGE ? pages.length * PAGE : undefined),
+    queryFn: () => apiPage<AuditRow>(`/audit?${params}`),
+    placeholderData: (previous) => previous,
   });
-  const entries = data?.pages.flat();
+  const entries = data?.items;
 
   const filtered =
     !!studentId || actor !== ALL || category !== ALL || !!dateFrom || !!dateTo || !!text.trim();
@@ -301,13 +302,13 @@ function AuditoriaPage() {
           </TableBody>
         </Table>
       </div>
-      {hasNextPage && (
-        <div className="flex justify-center">
-          <Button variant="outline" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-            {isFetchingNextPage ? "Cargando…" : "Cargar más"}
-          </Button>
-        </div>
-      )}
+      <Paginator
+        page={page}
+        pageSize={pageSize}
+        total={data?.total ?? 0}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 }

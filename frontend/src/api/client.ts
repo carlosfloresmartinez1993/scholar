@@ -72,10 +72,9 @@ async function parseError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, detail);
 }
 
-export async function api<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
+/** The request with the session handled (refresh on 401, logout when suspended);
+ * resolves to the successful Response. */
+async function request(path: string, options: RequestInit = {}): Promise<Response> {
   const doFetch = () =>
     fetch(`${BASE_URL}${path}`, {
       ...options,
@@ -102,9 +101,7 @@ export async function api<T>(
     const refreshed = await refreshPromise;
     if (refreshed) {
       res = await doFetch();
-      if (res.ok) {
-        return res.status === 204 ? (undefined as T) : res.json();
-      }
+      if (res.ok) return res;
       throw await parseError(res);
     }
 
@@ -125,9 +122,26 @@ export async function api<T>(
     }
     throw error;
   }
+  return res;
+}
 
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const res = await request(path, options);
   if (res.status === 204) return undefined as T;
   return res.json();
+}
+
+/** One page of a list plus how many match in all (the server's X-Total-Count). */
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
+export async function apiPage<T>(path: string): Promise<Page<T>> {
+  const res = await request(path);
+  const items = (await res.json()) as T[];
+  const total = Number(res.headers.get("X-Total-Count") ?? items.length);
+  return { items, total: Number.isFinite(total) ? total : items.length };
 }
 
 // Form-encoded POST (for OAuth2 login)

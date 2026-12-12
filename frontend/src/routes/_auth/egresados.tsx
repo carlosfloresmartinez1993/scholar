@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { GraduationCap, Search } from "lucide-react";
 import { useDebouncedValue } from "@/lib/use-debounced";
+import { Paginator, usePaged } from "@/components/paginator";
 import { api } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {
@@ -83,6 +84,8 @@ function EgresadosPage() {
     queryFn: () => api<AlumniRow[]>(`/alumni${qs ? `?${qs}` : ""}`),
     placeholderData: (previous) => previous, // no flicker while typing
   });
+  const paged = usePaged(rows, key);
+
   const { data: stats } = useQuery({
     queryKey: queryKeys.alumniStats(key),
     queryFn: () => api<AlumniStats>(`/alumni/stats${qs ? `?${qs}` : ""}`),
@@ -198,6 +201,7 @@ function EgresadosPage() {
           }
         />
       ) : (
+        <>
         <div className="rounded-md border bg-card">
           <Table>
             <TableHeader>
@@ -212,7 +216,7 @@ function EgresadosPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows?.map((r) => (
+              {paged.pageItems.map((r) => (
                 <TableRow
                   key={`${r.student_id}-${r.plan_enrollment_id ?? "sin-plan"}`}
                   className="cursor-pointer"
@@ -281,6 +285,8 @@ function EgresadosPage() {
             </TableBody>
           </Table>
         </div>
+        <Paginator page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} onPageSizeChange={paged.setPageSize} />
+        </>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, Plus, Search, X } from "lucide-react";
 import { useDebouncedValue } from "@/lib/use-debounced";
+import { Paginator, usePaged } from "@/components/paginator";
 import { api, ApiError } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {
@@ -126,6 +127,7 @@ function BecasSection() {
       return list;
     },
   });
+  const paged = usePaged(scholarships, filter);
 
   const act = useMutation({
     mutationFn: ({ id, action }: { id: string; action: "authorize" | "reject" }) =>
@@ -195,7 +197,7 @@ function BecasSection() {
                 </TableCell>
               </TableRow>
             )}
-            {scholarships?.map((s) => (
+            {paged.pageItems.map((s) => (
               <TableRow key={s.id}>
                 <TableCell className="font-semibold">
                   {students[s.student_id]?.full_name ?? "…"}
@@ -261,6 +263,7 @@ function BecasSection() {
           </TableBody>
         </Table>
       </div>
+      <Paginator page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} onPageSizeChange={paged.setPageSize} />
 
       {createOpen && (
         <BecaCreateDialog

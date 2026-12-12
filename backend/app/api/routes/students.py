@@ -8,9 +8,9 @@ import uuid
 from contextlib import suppress
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
-from sqlmodel import SQLModel, select
+from sqlmodel import SQLModel, func, select
 
 from app.api.deps import (
     CampusScope,
@@ -111,6 +111,7 @@ async def list_students(
     session: SessionDep,
     current_user: CanStudentsRead,
     scope: CampusScope,
+    response: Response,
     q: str | None = None,
     status: str | None = None,
     campus_id: uuid.UUID | None = None,
@@ -137,7 +138,7 @@ async def list_students(
         raise HTTPException(
             status_code=403, detail="No tienes acceso a la información de adeudo"
         )
-    query = select(Student).order_by(Student.full_name).limit(min(limit, 500)).offset(offset)
+    query = select(Student)
     # Enforced campus scope: members only ever see their campuses' students.
     if scope is not None:
         query = query.where(Student.campus_id.in_(scope))  # type: ignore[attr-defined]
@@ -165,6 +166,10 @@ async def list_students(
         query = query.where(
             Student.id.in_(treasury.overdue_debtor_ids_select())  # type: ignore[attr-defined]
         )
+    # the paginator's total: every match, not just this page (X-Total-Count)
+    total = (await session.exec(select(func.count()).select_from(query.subquery()))).one()
+    response.headers["X-Total-Count"] = str(total)
+    query = query.order_by(Student.full_name).limit(min(limit, 1000)).offset(offset)
     students = (await session.exec(query)).all()
     if not with_debt:
         return students

@@ -46,3 +46,13 @@ async def test_search_matches_every_word_in_any_order(client, seed):
         found = (await client.get(f"{API}/students", params={"q": q})).json()
         assert [s["id"] for s in found] == [ana["id"]], q
     assert len((await client.get(f"{API}/students", params={"q": "ana"})).json()) == 2
+
+
+async def test_student_list_reports_its_total_for_the_paginator(client, seed):
+    await login(client)
+    campus_id = str(seed["campus"].id)
+    for curp, name in ((CURP_A, "Ana Uno"), (CURP_B, "Beto Dos")):
+        await client.post(f"{API}/students", json={"curp": curp, "full_name": name, "campus_id": campus_id})
+    page = await client.get(f"{API}/students", params={"limit": 1, "offset": 1})
+    assert page.headers["x-total-count"] == "2"
+    assert [s["full_name"] for s in page.json()] == ["Beto Dos"]

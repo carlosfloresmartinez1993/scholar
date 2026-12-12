@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Pencil } from "lucide-react";
+import { Paginator, usePaged } from "@/components/paginator";
 import { api, ApiError } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type { Campus, RoleItem, UserPublic, UserRole } from "@/api/types";
@@ -71,6 +72,7 @@ function UsuariosPage() {
     queryKey: queryKeys.users(),
     queryFn: () => api<UserPublic[]>("/users"),
   });
+  const paged = usePaged(users);
   // the roles of Administración → Roles (system and new ones)
   const { data: roles } = useQuery({
     queryKey: ["roles"],
@@ -166,7 +168,7 @@ function UsuariosPage() {
                   </TableCell>
                 </TableRow>
               ))}
-            {users?.map((u) => (
+            {paged.pageItems.map((u) => (
               <TableRow key={u.id}>
                 <TableCell className="font-semibold">{u.full_name}</TableCell>
                 <TableCell>{u.email}</TableCell>
@@ -210,6 +212,7 @@ function UsuariosPage() {
           </TableBody>
         </Table>
       </div>
+      <Paginator page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} onPageSizeChange={paged.setPageSize} />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

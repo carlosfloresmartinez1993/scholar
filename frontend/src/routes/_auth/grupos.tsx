@@ -23,6 +23,7 @@ import {
   linkGroupToCalendar,
   promoteCycle,
 } from "@/api/client";
+import { Paginator, usePaged } from "@/components/paginator";
 import { queryKeys } from "@/api/query-keys";
 import type {
   Campus,
@@ -128,6 +129,7 @@ function GruposPage() {
     queryFn: () => api<Group[]>(`/catalog/groups?term_id=${termId}`),
     enabled: !!termId,
   });
+  const paged = usePaged(groups, termId);
   const { data: campuses } = useQuery({
     queryKey: queryKeys.campuses,
     queryFn: () => api<Campus[]>("/catalog/campuses"),
@@ -187,6 +189,7 @@ function GruposPage() {
           description="Cree un ciclo en «Ciclos escolares» y selecciónelo para administrar sus grupos."
         />
       ) : (
+        <>
         <div className="rounded-md border bg-card">
           <Table>
             <TableHeader>
@@ -207,7 +210,7 @@ function GruposPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-              {groups?.map((g) => (
+              {paged.pageItems.map((g) => (
                 <TableRow
                   key={g.id}
                   className={cn(
@@ -246,6 +249,8 @@ function GruposPage() {
             </TableBody>
           </Table>
         </div>
+        <Paginator page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} onPageSizeChange={paged.setPageSize} />
+        </>
       )}
 
       {group && (

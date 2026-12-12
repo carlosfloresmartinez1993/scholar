@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FileUp, Pencil, Plus } from "lucide-react";
+import { Paginator, usePaged } from "@/components/paginator";
 import { api, apiUpload, ApiError } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import { formatDate } from "@/lib/format";
@@ -81,6 +82,8 @@ function ProfesoresPage() {
     const text = plain(`${t.full_name} ${t.email}`);
     return words.every((w) => text.includes(w));
   });
+  const paged = usePaged(shown, search);
+
 
   return (
     <div className="space-y-6">
@@ -123,7 +126,7 @@ function ProfesoresPage() {
                 </TableCell>
               </TableRow>
             )}
-            {shown.map((t) => (
+            {paged.pageItems.map((t) => (
               <TableRow
                 key={t.id}
                 className={cn("cursor-pointer", t.id === selected && "bg-muted/60")}
@@ -156,6 +159,7 @@ function ProfesoresPage() {
           </TableBody>
         </Table>
       </div>
+      <Paginator page={paged.page} pageSize={paged.pageSize} total={paged.total} onPageChange={paged.setPage} onPageSizeChange={paged.setPageSize} />
 
       {selected && <TeacherFicha teacherId={selected} onEdit={setEditing} />}
       {editing && (

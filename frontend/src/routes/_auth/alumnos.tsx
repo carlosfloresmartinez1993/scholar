@@ -3,7 +3,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { useDebouncedValue } from "@/lib/use-debounced";
-import { api } from "@/api/client";
+import { Paginator, usePageState } from "@/components/paginator";
+import { apiPage, api } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type { Campus, Student, StudentStatus, UserPublic } from "@/api/types";
 import { formatDate, formatMoney, STUDENT_STATUS_LABELS } from "@/lib/format";
@@ -86,39 +87,37 @@ function AlumnosPage() {
     (v) => typeof v === "boolean",
   );
 
-  // The key has to encode the REQUEST, not just the toggle: /asistencias calls
-  // queryKeys.students() with no arguments and fetches ?limit=1000 without
-  // with_debt. That produced the identical key, so whichever page loaded first
-  // won the cache — and rows fetched without with_debt would blank this column.
-  const shape = `limit200${canSeeDebt ? "+debt" : ""}${
-    onlyDebtors ? "+debtors" : ""
-  }`;
-  const { data: students, isLoading } = useQuery({
-    queryKey: queryKeys.students(search, effectiveCampus, shape),
-    queryFn: () =>
-      api<Student[]>(
-        `/students?limit=200${canSeeDebt ? "&with_debt=true" : ""}${
-          onlyDebtors ? "&only_debtors=true" : ""
-        }${search ? `&q=${encodeURIComponent(search)}` : ""}${
-          effectiveCampus !== ALL_CAMPUSES
-            ? `&campus_id=${effectiveCampus}`
-            : ""
-        }`,
-      ),
-    placeholderData: (previous) => previous, // no flicker while typing
-    // the query is only meaningful once we know whether to ask for the column
-    enabled: !!me,
-  });
-
   // Sticky status filter (persisted, restored on mount). "all" = no filter.
   const [statusFilter, setStatusFilter] = usePersistedState<string>(
     "alumnos-filters-v1:status",
     "all",
     (v) => v === "all" || (typeof v === "string" && v in STUDENT_STATUS_LABELS),
   );
-  const filteredStudents = students?.filter(
-    (s) => statusFilter === "all" || s.status === statusFilter,
-  );
+
+  // paged by the server: every filter goes in the request, and the total comes
+  // back with it (X-Total-Count); a new search or filter starts at page 1
+  const { page, pageSize, setPage, setPageSize } = usePageState([
+    search, effectiveCampus, statusFilter, onlyDebtors,
+  ]);
+  const params = new URLSearchParams({
+    limit: String(pageSize),
+    offset: String((page - 1) * pageSize),
+  });
+  if (canSeeDebt) params.set("with_debt", "true");
+  if (onlyDebtors) params.set("only_debtors", "true");
+  if (search) params.set("q", search);
+  if (effectiveCampus !== ALL_CAMPUSES) params.set("campus_id", effectiveCampus);
+  if (statusFilter !== "all") params.set("status", statusFilter);
+  const { data: result, isLoading } = useQuery({
+    // the key carries the whole request, so no other screen's student list
+    // (fetched without with_debt) can stand in for this one
+    queryKey: queryKeys.students("page", params.toString()),
+    queryFn: () => apiPage<Student>(`/students?${params.toString()}`),
+    placeholderData: (previous) => previous, // no flicker while typing or paging
+    // the query is only meaningful once we know whether to ask for the column
+    enabled: !!me,
+  });
+  const filteredStudents = result?.items;
 
   const colCount = canSeeDebt ? 8 : 7;
 
@@ -283,6 +282,13 @@ function AlumnosPage() {
           </TableBody>
         </Table>
       </div>
+      <Paginator
+        page={page}
+        pageSize={pageSize}
+        total={result?.total ?? 0}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 }
