@@ -24,6 +24,7 @@ import {
   promoteCycle,
 } from "@/api/client";
 import { Paginator, usePaged } from "@/components/paginator";
+import { useLevelLabel } from "@/lib/levels";
 import { queryKeys } from "@/api/query-keys";
 import type {
   Campus,
@@ -116,6 +117,33 @@ function usePlanVersionLabels(): Map<string, string> {
   }, [planVersions, rvoes, programs]);
 }
 
+/** plan_version_id -> the level of its carrera (bachillerato, licenciatura…) */
+function usePlanVersionLevels(): Map<string, string> {
+  const { data: planVersions } = useQuery({
+    queryKey: queryKeys.planVersions(),
+    queryFn: () => api<PlanVersion[]>("/catalog/plan-versions"),
+  });
+  const { data: rvoes } = useQuery({
+    queryKey: queryKeys.rvoes(),
+    queryFn: () => api<Rvoe[]>("/catalog/rvoes"),
+  });
+  const { data: programs } = useQuery({
+    queryKey: queryKeys.programs,
+    queryFn: () => api<Program[]>("/catalog/programs"),
+  });
+  return useMemo(() => {
+    const map = new Map<string, string>();
+    for (const pv of planVersions ?? []) {
+      const rvoe = rvoes?.find((r) => r.id === pv.rvoe_id);
+      const program = programs?.find((p) => p.id === rvoe?.program_id);
+      if (program?.level) map.set(pv.id, program.level);
+    }
+    return map;
+  }, [planVersions, rvoes, programs]);
+}
+
+const ALL_LEVELS = "__all__";
+
 function GruposPage() {
   const { data: terms } = useQuery({
     queryKey: queryKeys.terms,
@@ -129,7 +157,27 @@ function GruposPage() {
     queryFn: () => api<Group[]>(`/catalog/groups?term_id=${termId}`),
     enabled: !!termId,
   });
-  const paged = usePaged(groups, termId);
+  // the level a group belongs to is its carrera's (no extra capture)
+  const planVersionLevels = usePlanVersionLevels();
+  const levelLabel = useLevelLabel();
+  const [levelFilter, setLevelFilter] = useState(ALL_LEVELS);
+  // only the levels this cycle's groups have
+  const levelsHere = useMemo(
+    () =>
+      [...new Set((groups ?? []).map((g) => planVersionLevels.get(g.plan_version_id)).filter(Boolean))]
+        .map((code) => code as string)
+        .sort((a, b) => levelLabel(a).localeCompare(levelLabel(b))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [groups, planVersionLevels],
+  );
+  const shownGroups = useMemo(
+    () =>
+      levelFilter === ALL_LEVELS
+        ? groups
+        : groups?.filter((g) => planVersionLevels.get(g.plan_version_id) === levelFilter),
+    [groups, levelFilter, planVersionLevels],
+  );
+  const paged = usePaged(shownGroups, [termId, levelFilter]);
   const { data: campuses } = useQuery({
     queryKey: queryKeys.campuses,
     queryFn: () => api<Campus[]>("/catalog/campuses"),
@@ -168,6 +216,19 @@ function GruposPage() {
               ))}
             </SelectContent>
           </Select>
+          <Select value={levelFilter} onValueChange={setLevelFilter}>
+            <SelectTrigger className="w-44" aria-label="Filtrar por nivel">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_LEVELS}>Todos los niveles</SelectItem>
+              {levelsHere.map((code) => (
+                <SelectItem key={code} value={code}>
+                  {levelLabel(code)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <ImportCalendarGroupsButton termId={termId ?? null} />
           <Button variant="outline" onClick={() => setPromoteOpen(true)}>
             <ArrowUpCircle className="size-4" /> Promoción de ciclo
@@ -195,6 +256,7 @@ function GruposPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Código</TableHead>
+                <TableHead>Nivel</TableHead>
                 <TableHead>Plan de estudios</TableHead>
                 <TableHead>Plantel</TableHead>
                 <TableHead>Cuatrimestre</TableHead>
@@ -205,7 +267,7 @@ function GruposPage() {
               {isLoading &&
                 [1, 2, 3].map((i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <Skeleton className="h-6 w-full" />
                     </TableCell>
                   </TableRow>
@@ -222,6 +284,9 @@ function GruposPage() {
                   <TableCell className="font-semibold" data-numeric>
                     {g.code}
                   </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {levelLabel(planVersionLevels.get(g.plan_version_id)) || "—"}
+                  </TableCell>
                   <TableCell>
                     {planVersionLabels.get(g.plan_version_id) ?? "—"}
                   </TableCell>
@@ -236,13 +301,15 @@ function GruposPage() {
                   </TableCell>
                 </TableRow>
               ))}
-              {groups && groups.length === 0 && (
+              {shownGroups && shownGroups.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="py-10 text-center text-muted-foreground"
                   >
-                    Este ciclo no tiene grupos
+                    {groups?.length
+                      ? `Este ciclo no tiene grupos de ${levelLabel(levelFilter).toLowerCase()}`
+                      : "Este ciclo no tiene grupos"}
                   </TableCell>
                 </TableRow>
               )}
