@@ -303,12 +303,12 @@ function AppShell() {
 
         <div
           className={cn(
-            "flex flex-1 flex-col transition-[padding] duration-200",
+            "flex min-w-0 flex-1 flex-col transition-[padding] duration-200",
             collapsed ? "pl-16" : "pl-60",
           )}
         >
           <Header />
-          <main className="flex-1 p-6">
+          <main className="min-w-0 flex-1 p-6">
             {readOnlyHere(me, location.pathname) && (
               <div className="mb-4 rounded-md border border-sky-300 bg-sky-50 px-4 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
                 <b>Solo lectura.</b> Tu rol puede ver esta sección, pero no modificarla: si intentas

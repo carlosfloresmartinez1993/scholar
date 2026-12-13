@@ -2,7 +2,7 @@
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from sqlmodel import select
 
@@ -12,7 +12,9 @@ from app.models import EducationLevel, Term
 from app.services.enrollment_report import STATUS_LABELS, matricula_report, matricula_table
 from app.services.failed_report import COLUMNS as FAILED_COLUMNS
 from app.services.failed_report import failed_report, failed_table
+from app.services.report_catalog import REPORTS, ReportQuery, ReportSpec
 from app.services.report_export import file_response, table_pdf, table_xlsx
+from app.services.roles import access_of
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 FORMATS = ("excel", "pdf")
@@ -160,3 +162,82 @@ async def reprobados_file(
                 f"generado el {_today()}")
     return await _export(session, fmt, title, subtitle, FAILED_COLUMNS, failed_table(rows),
                          "reprobados")
+
+
+# --- Catálogo genérico (/reports/r/<id>) -------------------------------------------
+
+async def _spec(session, user, report_id: str) -> ReportSpec:
+    spec = REPORTS.get(report_id)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="Ese reporte no existe")
+    if spec.permission:
+        permissions, _, _ = await access_of(session, user)
+        if spec.permission not in permissions:
+            raise HTTPException(status_code=403, detail="Tu rol no incluye este reporte")
+    return spec
+
+
+async def _run(session, scope, spec: ReportSpec, request: Request, term_id, date_from, date_to,
+               group_id, threshold):
+    if threshold is None:
+        threshold = spec.threshold_default
+    result = await spec.build(session, scope, ReportQuery(
+        term_id=term_id, date_from=date_from, date_to=date_to, group_id=group_id,
+        threshold=threshold))
+    columns = result.columns if result.columns is not None else spec.columns
+    # f.<column>=<value>: the same filters the screen offers (by shown value)
+    wanted = {k[2:]: v for k, v in request.query_params.items() if k.startswith("f.") and v}
+    rows = [r for r in result.rows
+            if all(str(r.get(k, "")) == v for k, v in wanted.items())]
+    return columns, rows, result.subtitle
+
+
+@router.get("/r/{report_id}")
+async def catalog_report(
+    session: SessionDep, current_user: CanReportes, scope: CampusScope, request: Request,
+    report_id: str,
+    term_id: uuid.UUID | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    group_id: uuid.UUID | None = None,
+    threshold: float | None = None,
+) -> dict:
+    """Un reporte del catálogo: sus columnas, sus filas y lo que pide (ciclo, fechas,
+    grupo o mínimo)."""
+    spec = await _spec(session, current_user, report_id)
+    columns, rows, subtitle = await _run(session, scope, spec, request, term_id, date_from,
+                                         date_to, group_id, threshold)
+    return {
+        "id": spec.id, "title": spec.title, "subtitle": subtitle,
+        "params": list(spec.params), "threshold_label": spec.threshold_label,
+        "threshold_default": spec.threshold_default, "count_label": spec.count_label,
+        "columns": [c.public() for c in columns], "rows": rows,
+    }
+
+
+@router.get("/r/{report_id}/{fmt}")
+async def catalog_report_file(
+    session: SessionDep, current_user: CanReportes, scope: CampusScope, request: Request,
+    report_id: str, fmt: str,
+    term_id: uuid.UUID | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    group_id: uuid.UUID | None = None,
+    threshold: float | None = None,
+) -> Response:
+    """El reporte del catálogo en Excel (`excel`) o PDF (`pdf`)."""
+    _check_format(fmt)
+    spec = await _spec(session, current_user, report_id)
+    columns, rows, subtitle = await _run(session, scope, spec, request, term_id, date_from,
+                                         date_to, group_id, threshold)
+    parts = []
+    if term_id and (term := await session.get(Term, term_id)):
+        parts.append(f"Ciclo {term.name}")
+    if date_from or date_to:
+        parts.append(" ".join(p for p in (
+            f"del {date_from.strftime('%d/%m/%Y')}" if date_from else "",
+            f"al {date_to.strftime('%d/%m/%Y')}" if date_to else "") if p))
+    if subtitle:
+        parts.append(subtitle)
+    parts.append(f"{len(rows)} {spec.count_label} · generado el {_today()}")
+    return await _export(session, fmt, spec.title, " · ".join(parts), columns, rows, spec.id)

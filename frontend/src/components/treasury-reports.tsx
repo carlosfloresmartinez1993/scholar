@@ -29,6 +29,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/empty-state";
+import { ExportButtons } from "@/components/report-parts";
 import {
   Select,
   SelectContent,
@@ -61,7 +62,14 @@ export function CobranzaSection() {
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">Cobranza</h2>
-        <DateRangeFilter value={range} onChange={setRange} />
+        <div className="flex flex-wrap items-center gap-3">
+          <DateRangeFilter value={range} onChange={setRange} />
+          <ExportButtons
+            path="/reports/r/cobranza"
+            query={`date_from=${range.from}&date_to=${range.to}`}
+            filename="cobranza"
+          />
+        </div>
       </div>
       {isError ? (
         <div className="flex items-center gap-3 text-sm text-destructive">
@@ -161,12 +169,15 @@ export function CarteraVencidaSection() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-bold">
-        Cartera vencida{" "}
-        <span className="text-muted-foreground" data-numeric>
-          · {formatMoney(agingTotal)}
-        </span>
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">
+          Cartera vencida{" "}
+          <span className="text-muted-foreground" data-numeric>
+            · {formatMoney(agingTotal)}
+          </span>
+        </h2>
+        <ExportButtons path="/reports/r/cartera-vencida" query="" filename="cartera-vencida" />
+      </div>
       <div className="rounded-md border bg-card">
         <Table>
           <TableHeader>
@@ -316,7 +327,10 @@ export function BecasSection() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-bold">Becas</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">Becas</h2>
+        <ExportButtons path="/reports/r/becas" query="" filename="becas" />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Alumnos activos" value={becas?.active_students} />
         <StatCard label="Con beca" value={becas?.students_with_scholarship} />
@@ -348,7 +362,14 @@ export function TermSummarySection() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-bold">Resumen por cuatrimestre</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">Resumen por cuatrimestre</h2>
+        <ExportButtons
+          path="/reports/r/resumen-cuatrimestre"
+          query=""
+          filename="resumen-por-cuatrimestre"
+        />
+      </div>
       {isError ? (
         <div className="flex items-center gap-3 text-sm text-destructive">
           No se pudo cargar el resumen por cuatrimestre.

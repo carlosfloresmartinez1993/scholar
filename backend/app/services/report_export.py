@@ -22,10 +22,25 @@ class Column:
     align: str = "L"  # L / C / R
     pdf_width: float | None = None  # proportion in the PDF (defaults to width)
     pdf_label: str | None = None  # a shorter heading for the PDF
+    filter: bool = False  # the screen offers a filter by this column's values
+    fmt: str = "text"  # text | money | pct | number
+
+    def public(self) -> dict:
+        return {"key": self.key, "label": self.label, "align": self.align,
+                "filter": self.filter, "fmt": self.fmt}
 
 
-def _text(value) -> str:
-    return "" if value is None else str(value)
+def _text(value, fmt: str = "text") -> str:
+    if value is None or value == "":
+        return ""
+    if fmt == "money" and isinstance(value, (int, float)):
+        return f"${value:,.2f}"
+    if fmt == "pct" and isinstance(value, (int, float)):
+        return f"{value:g} %"
+    return str(value)
+
+
+_XLSX_FORMATS = {"money": '"$"#,##0.00', "pct": '0.0" %"'}
 
 
 def table_xlsx(title: str, subtitle: str, columns: list[Column], rows: list[dict]) -> bytes:
@@ -45,6 +60,10 @@ def table_xlsx(title: str, subtitle: str, columns: list[Column], rows: list[dict
     for row in rows:
         ws.append([row.get(c.key) if row.get(c.key) is not None else "" for c in columns])
     for i, col in enumerate(columns, start=1):
+        if col.fmt in _XLSX_FORMATS:
+            for (cell,) in ws.iter_rows(min_row=5, min_col=i, max_col=i):
+                if isinstance(cell.value, (int, float)):
+                    cell.number_format = _XLSX_FORMATS[col.fmt]
         ws.column_dimensions[ws.cell(row=4, column=i).column_letter].width = col.width
     ws.freeze_panes = "A5"
     buffer = io.BytesIO()
@@ -120,7 +139,7 @@ def table_pdf(title: str, subtitle: str, columns: list[Column], rows: list[dict]
         for row in rows:
             r = table.row()
             for c in cols:
-                r.cell(_latin1(_text(row.get(c.key))))
+                r.cell(_latin1(_text(row.get(c.key), c.fmt)))
     return bytes(pdf.output())
 
 
