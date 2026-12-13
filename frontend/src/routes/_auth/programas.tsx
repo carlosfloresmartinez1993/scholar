@@ -70,6 +70,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT, useAllowed } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/programas")({
   component: ProgramasPage,
@@ -283,6 +284,7 @@ function ProgramCalendarLink({ program }: { program: Program }) {
     retry: false,
   });
 
+  const allowed = useAllowed();
   const link = useMutation({
     mutationFn: (calendarProgramId: string | null) =>
       linkProgramToCalendar(program.id, calendarProgramId),
@@ -319,7 +321,7 @@ function ProgramCalendarLink({ program }: { program: Program }) {
             <Select
               value={program.calendar_program_id ?? NONE}
               onValueChange={(v) => link.mutate(v === NONE ? null : v)}
-              disabled={link.isPending}
+              disabled={link.isPending || !allowed(EDIT.programas)}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Vincular carrera del calendario" />
@@ -375,15 +377,17 @@ function ProgramDialogButton({
 
   return (
     <>
-      <Button
-        className="font-bold"
-        onClick={() => {
-          setForm({ code: "", name: "", level: "licenciatura" });
-          setOpen(true);
-        }}
-      >
-        <Plus className="size-4" /> Nueva carrera
-      </Button>
+      <Allowed any={EDIT.programas}>
+        <Button
+          className="font-bold"
+          onClick={() => {
+            setForm({ code: "", name: "", level: "licenciatura" });
+            setOpen(true);
+          }}
+        >
+          <Plus className="size-4" /> Nueva carrera
+        </Button>
+      </Allowed>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -595,16 +599,18 @@ function RvoeSection({
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">RVOEs de {program.name}</h2>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setEditing(null);
-            setForm(newRvoeForm());
-            setOpen(true);
-          }}
-        >
-          <Plus className="size-4" /> Nuevo RVOE
-        </Button>
+        <Allowed any={EDIT.programas}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setEditing(null);
+              setForm(newRvoeForm());
+              setOpen(true);
+            }}
+          >
+            <Plus className="size-4" /> Nuevo RVOE
+          </Button>
+        </Allowed>
       </div>
 
       <div className="rounded-md border bg-card">
@@ -659,31 +665,33 @@ function RvoeSection({
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Editar"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditing(r);
-                      setForm({
-                        agreement_number: r.agreement_number,
-                        authority: r.authority,
-                        modality: r.modality,
-                        issue_date: r.issue_date,
-                        valid_until: r.valid_until ?? "",
-                        status: r.status,
-                        notes: r.notes,
-                        campus_id: r.campus_id,
-                        extra_campus_ids: (r.campus_ids ?? []).filter(
-                          (c) => c !== r.campus_id,
-                        ),
-                      });
-                      setOpen(true);
-                    }}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  <Allowed any={EDIT.programas}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Editar"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditing(r);
+                        setForm({
+                          agreement_number: r.agreement_number,
+                          authority: r.authority,
+                          modality: r.modality,
+                          issue_date: r.issue_date,
+                          valid_until: r.valid_until ?? "",
+                          status: r.status,
+                          notes: r.notes,
+                          campus_id: r.campus_id,
+                          extra_campus_ids: (r.campus_ids ?? []).filter(
+                            (c) => c !== r.campus_id,
+                          ),
+                        });
+                        setOpen(true);
+                      }}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}
@@ -971,20 +979,22 @@ function PlanVersionSection({
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Versiones del plan de estudios</h2>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setForm({
-              version_label: "",
-              period_type: "cuatrimestral",
-              periods_count: 9,
-              min_attendance_pct: 80,
-            });
-            setOpen(true);
-          }}
-        >
-          <Plus className="size-4" /> Nueva versión
-        </Button>
+        <Allowed any={EDIT.programas}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setForm({
+                version_label: "",
+                period_type: "cuatrimestral",
+                periods_count: 9,
+                min_attendance_pct: 80,
+              });
+              setOpen(true);
+            }}
+          >
+            <Plus className="size-4" /> Nueva versión
+          </Button>
+        </Allowed>
       </div>
 
       <div className="rounded-md border bg-card">
@@ -1227,16 +1237,18 @@ function SubjectsSection({ planVersionId }: { planVersionId: string }) {
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Materias del plan</h2>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setEditingSubject(null);
-            setForm(emptySubjectForm);
-            setOpen(true);
-          }}
-        >
-          <Plus className="size-4" /> Nueva materia
-        </Button>
+        <Allowed any={EDIT.programas}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setEditingSubject(null);
+              setForm(emptySubjectForm);
+              setOpen(true);
+            }}
+          >
+            <Plus className="size-4" /> Nueva materia
+          </Button>
+        </Allowed>
       </div>
 
       <div className="rounded-md border bg-card">
@@ -1273,36 +1285,40 @@ function SubjectsSection({ planVersionId }: { planVersionId: string }) {
                     : "—"}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Editar materia"
-                    title="Editar materia"
-                    onClick={() => {
-                      setEditingSubject(s);
-                      setForm({
-                        code: s.code,
-                        name: s.name,
-                        period_number: s.period_number,
-                        credits: s.credits,
-                        theory_hours: s.theory_hours,
-                        practice_hours: s.practice_hours,
-                        prerequisite_ids: s.prerequisite_ids ?? [],
-                      });
-                      setOpen(true);
-                    }}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Componentes de evaluación"
-                    title="Componentes de evaluación"
-                    onClick={() => setComponentsFor(s)}
-                  >
-                    <SlidersHorizontal className="size-4" />
-                  </Button>
+                  <Allowed any={EDIT.programas}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Editar materia"
+                      title="Editar materia"
+                      onClick={() => {
+                        setEditingSubject(s);
+                        setForm({
+                          code: s.code,
+                          name: s.name,
+                          period_number: s.period_number,
+                          credits: s.credits,
+                          theory_hours: s.theory_hours,
+                          practice_hours: s.practice_hours,
+                          prerequisite_ids: s.prerequisite_ids ?? [],
+                        });
+                        setOpen(true);
+                      }}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </Allowed>
+                  <Allowed any={EDIT.programas}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Componentes de evaluación"
+                      title="Componentes de evaluación"
+                      onClick={() => setComponentsFor(s)}
+                    >
+                      <SlidersHorizontal className="size-4" />
+                    </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}
@@ -1576,15 +1592,17 @@ function ComponentsDialog({
                   no cuenta
                 </span>
               )}
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Eliminar"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate(c.id)}
-              >
-                <Trash2 className="size-4 text-destructive" />
-              </Button>
+              <Allowed any={EDIT.programas}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Eliminar"
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(c.id)}
+                >
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </Allowed>
             </div>
           ))}
           {components && components.length === 0 && (

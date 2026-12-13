@@ -38,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/planteles")({
   component: PlantelesPage,
@@ -75,13 +76,17 @@ function PlantelesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl">Planteles</h1>
         <div className="flex items-center gap-2">
-          <Button variant="outline" disabled={sync.isPending} onClick={() => sync.mutate()}>
-            <CalendarDays className="size-4" />
-            {sync.isPending ? "Sincronizando…" : "Sincronizar con calendario"}
-          </Button>
-          <Button className="font-bold" onClick={() => setEditing("new")}>
-            <Plus className="size-4" /> Nuevo plantel
-          </Button>
+          <Allowed any={EDIT.planteles}>
+            <Button variant="outline" disabled={sync.isPending} onClick={() => sync.mutate()}>
+              <CalendarDays className="size-4" />
+              {sync.isPending ? "Sincronizando…" : "Sincronizar con calendario"}
+            </Button>
+          </Allowed>
+          <Allowed any={EDIT.planteles}>
+            <Button className="font-bold" onClick={() => setEditing("new")}>
+              <Plus className="size-4" /> Nuevo plantel
+            </Button>
+          </Allowed>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
@@ -148,14 +153,16 @@ function PlantelesPage() {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Editar ${c.name}`}
-                    onClick={() => setEditing(c)}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  <Allowed any={EDIT.planteles}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Editar ${c.name}`}
+                      onClick={() => setEditing(c)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}

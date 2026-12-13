@@ -35,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 const errorText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
@@ -58,17 +59,21 @@ export function GroupAdminButtons({ group, onDeleted }: { group: Group; onDelete
   });
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-        <Pencil className="size-4" /> Editar grupo
-      </Button>
-      <Button
-        variant={confirming ? "destructive" : "outline"}
-        size="sm"
-        disabled={remove.isPending}
-        onClick={() => (confirming ? remove.mutate() : setConfirming(true))}
-      >
-        <Trash2 className="size-4" /> {confirming ? "Confirmar: eliminar grupo" : "Eliminar grupo"}
-      </Button>
+      <Allowed any={EDIT.grupos}>
+        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+          <Pencil className="size-4" /> Editar grupo
+        </Button>
+      </Allowed>
+      <Allowed any={EDIT.grupos}>
+        <Button
+          variant={confirming ? "destructive" : "outline"}
+          size="sm"
+          disabled={remove.isPending}
+          onClick={() => (confirming ? remove.mutate() : setConfirming(true))}
+        >
+          <Trash2 className="size-4" /> {confirming ? "Confirmar: eliminar grupo" : "Eliminar grupo"}
+        </Button>
+      </Allowed>
       {editing && <EditGroupDialog group={group} onClose={() => setEditing(false)} />}
     </div>
   );
@@ -181,9 +186,11 @@ export function ImportCalendarGroupsButton({ termId }: { termId: string | null }
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" disabled={!termId} onClick={() => setOpen(true)}>
-        <CalendarDays className="size-4" /> Importar del calendario
-      </Button>
+      <Allowed any={EDIT.grupos}>
+        <Button variant="outline" disabled={!termId} onClick={() => setOpen(true)}>
+          <CalendarDays className="size-4" /> Importar del calendario
+        </Button>
+      </Allowed>
       {open && termId && <ImportGroupsDialog termId={termId} onClose={() => setOpen(false)} />}
     </>
   );

@@ -44,6 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT, useAllowed } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/asistencias")({
   component: AsistenciasPage,
@@ -89,6 +90,7 @@ function AsistenciasPage() {
 
 function RollCallSection({ groupSubjectId }: { groupSubjectId: string }) {
   const queryClient = useQueryClient();
+  const mayEdit = useAllowed()(EDIT.asistencias);
   const [date, setDate] = useState(todayISO());
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
 
@@ -175,14 +177,16 @@ function RollCallSection({ groupSubjectId }: { groupSubjectId: string }) {
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
-          <Button
-            className="font-bold"
-            disabled={save.isPending || grid.rows.length === 0}
-            onClick={() => save.mutate()}
-          >
-            <Save className="size-4" />
-            {save.isPending ? "Guardando…" : "Guardar sesión"}
-          </Button>
+          <Allowed any={EDIT.asistencias}>
+            <Button
+              className="font-bold"
+              disabled={save.isPending || grid.rows.length === 0}
+              onClick={() => save.mutate()}
+            >
+              <Save className="size-4" />
+              {save.isPending ? "Guardando…" : "Guardar sesión"}
+            </Button>
+          </Allowed>
         </div>
       </div>
 
@@ -237,6 +241,7 @@ function RollCallSection({ groupSubjectId }: { groupSubjectId: string }) {
                           type="button"
                           role="radio"
                           aria-checked={current === status}
+                          disabled={!mayEdit}
                           onClick={() =>
                             setMarks({ ...marks, [row.student_id]: status })
                           }
@@ -445,24 +450,28 @@ function JustificationsSection() {
                   {j.evidence_filename || "Sin evidencia"}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={review.isPending}
-                    onClick={() =>
-                      review.mutate({ id: j.id, status: "aprobado" })
-                    }
-                  >
-                    <Check className="size-4 text-green-600" /> Aprobar
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={review.isPending}
-                    onClick={() => setRejecting(j)}
-                  >
-                    <X className="size-4 text-destructive" /> Rechazar
-                  </Button>
+                  <Allowed any={EDIT.justificantes}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={review.isPending}
+                      onClick={() =>
+                        review.mutate({ id: j.id, status: "aprobado" })
+                      }
+                    >
+                      <Check className="size-4 text-green-600" /> Aprobar
+                    </Button>
+                  </Allowed>
+                  <Allowed any={EDIT.justificantes}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={review.isPending}
+                      onClick={() => setRejecting(j)}
+                    >
+                      <X className="size-4 text-destructive" /> Rechazar
+                    </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}

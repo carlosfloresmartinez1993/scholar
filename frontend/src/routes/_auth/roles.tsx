@@ -38,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT, useAllowed } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/roles")({
   component: RolesPage,
@@ -63,6 +64,7 @@ const errorText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.m
 
 function RolesPage() {
   const queryClient = useQueryClient();
+  const mayEdit = useAllowed()(EDIT.roles);
   const { data: roles, isLoading } = useQuery({
     queryKey: ["roles"],
     queryFn: () => api<RoleItem[]>("/roles"),
@@ -111,9 +113,11 @@ function RolesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl">Roles</h1>
-        <Button className="font-bold" onClick={() => setEditing("new")}>
-          <Plus className="size-4" /> Nuevo rol
-        </Button>
+        <Allowed any={EDIT.roles}>
+          <Button className="font-bold" onClick={() => setEditing("new")}>
+            <Plus className="size-4" /> Nuevo rol
+          </Button>
+        </Allowed>
       </div>
       <p className="text-sm text-muted-foreground">
         Para cada pantalla elige si el rol no tiene acceso, solo la puede <b>ver</b>, o la puede{" "}
@@ -143,26 +147,30 @@ function RolesPage() {
                         {r.own_subjects_only && <Badge variant="secondary">Solo sus materias</Badge>}
                       </div>
                       <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Editar ${r.name}`}
-                          onClick={() => setEditing(r)}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-                        {!r.is_system && (
+                        <Allowed any={EDIT.roles}>
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Borrar ${r.name}`}
-                            disabled={remove.isPending}
-                            onClick={() => {
-                              if (window.confirm(`¿Borrar el rol «${r.name}»?`)) remove.mutate(r);
-                            }}
+                            aria-label={`Editar ${r.name}`}
+                            onClick={() => setEditing(r)}
                           >
-                            <Trash2 className="size-4" />
+                            <Pencil className="size-4" />
                           </Button>
+                        </Allowed>
+                        {!r.is_system && (
+                          <Allowed any={EDIT.roles}>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Borrar ${r.name}`}
+                              disabled={remove.isPending}
+                              onClick={() => {
+                                if (window.confirm(`¿Borrar el rol «${r.name}»?`)) remove.mutate(r);
+                              }}
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          </Allowed>
                         )}
                       </div>
                     </div>
@@ -191,7 +199,7 @@ function RolesPage() {
                             {p.edit_code ? (
                               <Select
                                 value={levelOf(r, p)}
-                                disabled={r.code === ADMIN || toggle.isPending}
+                                disabled={r.code === ADMIN || toggle.isPending || !mayEdit}
                                 onValueChange={(v) => toggle.mutate({ role: r, item: p, level: v as Level })}
                               >
                                 <SelectTrigger
@@ -210,7 +218,7 @@ function RolesPage() {
                               <Checkbox
                                 aria-label={`${p.label} para ${r.name}`}
                                 checked={levelOf(r, p) !== "none"}
-                                disabled={r.code === ADMIN || toggle.isPending}
+                                disabled={r.code === ADMIN || toggle.isPending || !mayEdit}
                                 onCheckedChange={(v) =>
                                   toggle.mutate({ role: r, item: p, level: v === true ? "view" : "none" })
                                 }

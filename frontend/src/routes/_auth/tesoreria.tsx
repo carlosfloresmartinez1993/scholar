@@ -66,6 +66,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 // ?studentId= deep-links into Caja with the student preloaded, so "Cobrar"
 // anywhere in the app (cartera vencida, ⌘K) is one click away from charging.
@@ -342,23 +343,27 @@ function CajaBody() {
                 Cargos pendientes
               </h3>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setCobrarCharge(null)}>
-                  <Plus className="size-4" /> Cobro libre
-                </Button>
-                <Button
-                  size="sm"
-                  className="font-bold"
-                  disabled={selectedCharges.length === 0}
-                  onClick={() => setMultiOpen(true)}
-                >
-                  Cobrar
-                  {selectedCharges.length > 0 && (
-                    <span data-numeric>
-                      {" "}
-                      ({selectedCharges.length}) · {formatMoney(selectedTotal)}
-                    </span>
-                  )}
-                </Button>
+                <Allowed any={EDIT.tesoreria}>
+                  <Button variant="outline" size="sm" onClick={() => setCobrarCharge(null)}>
+                    <Plus className="size-4" /> Cobro libre
+                  </Button>
+                </Allowed>
+                <Allowed any={EDIT.tesoreria}>
+                  <Button
+                    size="sm"
+                    className="font-bold"
+                    disabled={selectedCharges.length === 0}
+                    onClick={() => setMultiOpen(true)}
+                  >
+                    Cobrar
+                    {selectedCharges.length > 0 && (
+                      <span data-numeric>
+                        {" "}
+                        ({selectedCharges.length}) · {formatMoney(selectedTotal)}
+                      </span>
+                    )}
+                  </Button>
+                </Allowed>
               </div>
             </div>
             <div className="rounded-md border bg-card">
@@ -426,14 +431,16 @@ function CajaBody() {
                         className="text-right"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-muted-foreground"
-                          onClick={() => setCondonarCharge(c)}
-                        >
-                          Condonar
-                        </Button>
+                        <Allowed any={EDIT.cancelarPagos}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-muted-foreground"
+                            onClick={() => setCondonarCharge(c)}
+                          >
+                            Condonar
+                          </Button>
+                        </Allowed>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -492,21 +499,25 @@ function CajaBody() {
                             >
                               <Printer className="size-4" /> Recibo
                             </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setFacturarPayment(p)}
-                            >
-                              <Receipt className="size-4" /> Facturar
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="text-destructive"
-                              onClick={() => setCancelPayment(p)}
-                            >
-                              Cancelar
-                            </Button>
+                            <Allowed any={EDIT.tesoreria}>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setFacturarPayment(p)}
+                              >
+                                <Receipt className="size-4" /> Facturar
+                              </Button>
+                            </Allowed>
+                            <Allowed any={EDIT.cancelarPagos}>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-destructive"
+                                onClick={() => setCancelPayment(p)}
+                              >
+                                Cancelar
+                              </Button>
+                            </Allowed>
                           </div>
                         )}
                       </TableCell>
@@ -979,17 +990,19 @@ function CarteraVencidaSection() {
                   {formatMoney(r.total)}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    size="sm"
-                    onClick={() =>
-                      navigate({
-                        to: "/tesoreria",
-                        search: { studentId: r.student_id },
-                      })
-                    }
-                  >
-                    Cobrar
-                  </Button>
+                  <Allowed any={EDIT.tesoreria}>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        navigate({
+                          to: "/tesoreria",
+                          search: { studentId: r.student_id },
+                        })
+                      }
+                    >
+                      Cobrar
+                    </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}
@@ -1146,12 +1159,16 @@ function FacturarDialog({
                   </p>
                 )}
                 <div className="flex gap-2 pt-2">
-                  <Button className="font-bold" onClick={() => facturar(profile)}>
-                    <Printer className="size-4" /> Generar comprobante
-                  </Button>
-                  <Button variant="outline" onClick={() => setForm({ ...profile })}>
-                    Editar datos
-                  </Button>
+                  <Allowed any={EDIT.tesoreria}>
+                    <Button className="font-bold" onClick={() => facturar(profile)}>
+                      <Printer className="size-4" /> Generar comprobante
+                    </Button>
+                  </Allowed>
+                  <Allowed any={EDIT.tesoreria}>
+                    <Button variant="outline" onClick={() => setForm({ ...profile })}>
+                      Editar datos
+                    </Button>
+                  </Allowed>
                 </div>
               </div>
             ) : (

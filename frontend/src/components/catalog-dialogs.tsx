@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Allowed, EDIT } from "@/components/allowed";
 
 const errorText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
@@ -39,9 +40,11 @@ export function EducationLevelsButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <GraduationCap className="size-4" /> Niveles educativos
-      </Button>
+      <Allowed any={EDIT.programas}>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          <GraduationCap className="size-4" /> Niveles educativos
+        </Button>
+      </Allowed>
       {open && <EducationLevelsDialog onClose={() => setOpen(false)} />}
     </>
   );
@@ -218,17 +221,19 @@ export function EditProgramButton({ program }: { program: Program }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Editar ${program.name}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen(true);
-        }}
-      >
-        <Pencil className="size-4" />
-      </Button>
+      <Allowed any={EDIT.programas}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Editar ${program.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen(true);
+          }}
+        >
+          <Pencil className="size-4" />
+        </Button>
+      </Allowed>
       {open && <EditProgramDialog program={program} onClose={() => setOpen(false)} />}
     </>
   );
@@ -339,17 +344,19 @@ export function EditPlanButton({ plan }: { plan: PlanVersion }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Editar plan ${plan.version_label}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen(true);
-        }}
-      >
-        <Pencil className="size-4" />
-      </Button>
+      <Allowed any={EDIT.programas}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Editar plan ${plan.version_label}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen(true);
+          }}
+        >
+          <Pencil className="size-4" />
+        </Button>
+      </Allowed>
       {open && <EditPlanDialog plan={plan} onClose={() => setOpen(false)} />}
     </>
   );

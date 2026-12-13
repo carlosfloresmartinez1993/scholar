@@ -56,6 +56,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/inscripciones")({
   component: InscripcionesPage,
@@ -1001,22 +1002,24 @@ function EnrollmentWizard() {
               Siguiente
             </Button>
           ) : (
-            <Button type="button" className="font-bold"
-              disabled={submit.isPending}
-              onClick={() => {
-                // a visited step may have been edited into an invalid state —
-                // re-validate ALL steps and jump to the first broken one
-                const invalid = STEPS.findIndex((s) => s.validate(data) !== null);
-                if (invalid !== -1) {
-                  setStep(invalid);
-                  setError(STEPS[invalid].validate(data));
-                  return;
-                }
-                setError(null);
-                submit.mutate();
-              }}>
-              {submit.isPending ? "Guardando…" : "Guardar e inscribir"}
-            </Button>
+            <Allowed any={EDIT.inscripciones}>
+              <Button type="button" className="font-bold"
+                disabled={submit.isPending}
+                onClick={() => {
+                  // a visited step may have been edited into an invalid state —
+                  // re-validate ALL steps and jump to the first broken one
+                  const invalid = STEPS.findIndex((s) => s.validate(data) !== null);
+                  if (invalid !== -1) {
+                    setStep(invalid);
+                    setError(STEPS[invalid].validate(data));
+                    return;
+                  }
+                  setError(null);
+                  submit.mutate();
+                }}>
+                {submit.isPending ? "Guardando…" : "Guardar e inscribir"}
+              </Button>
+            </Allowed>
           )}
         </div>
       </div>
@@ -1492,15 +1495,17 @@ function BulkIntake({
         )}
 
         <div>
-          <Button
-            className="font-bold"
-            disabled={!canSubmit}
-            onClick={() => submit.mutate()}
-          >
-            {submit.isPending
-              ? "Inscribiendo…"
-              : `Inscribir ${rows.length || ""} alumnos`.trim()}
-          </Button>
+          <Allowed any={EDIT.inscripciones}>
+            <Button
+              className="font-bold"
+              disabled={!canSubmit}
+              onClick={() => submit.mutate()}
+            >
+              {submit.isPending
+                ? "Inscribiendo…"
+                : `Inscribir ${rows.length || ""} alumnos`.trim()}
+            </Button>
+          </Allowed>
         </div>
 
         {result && (

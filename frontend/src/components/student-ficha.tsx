@@ -215,15 +215,17 @@ export function StudentHeader({
             version={photoVersion}
             className="size-24 text-3xl ring-4 ring-primary/40"
           />
-          <button
-            type="button"
-            onClick={() => setPhotoOpen(true)}
-            aria-label="Capturar fotografía"
-            title="Capturar fotografía"
-            className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border bg-background transition-colors hover:bg-muted"
-          >
-            <CameraIcon className="size-4" />
-          </button>
+          {mayEdit && (
+            <button
+              type="button"
+              onClick={() => setPhotoOpen(true)}
+              aria-label="Capturar fotografía"
+              title="Capturar fotografía"
+              className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border bg-background transition-colors hover:bg-muted"
+            >
+              <CameraIcon className="size-4" />
+            </button>
+          )}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-3">

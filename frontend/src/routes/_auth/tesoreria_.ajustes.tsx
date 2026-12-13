@@ -48,6 +48,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/tesoreria_/ajustes")({
   component: AjustesPage,
@@ -149,9 +150,11 @@ function ConceptosSection() {
           concepto solo afecta cargos futuros, los adeudos existentes no se
           mueven. Edita el concepto en lugar de crear uno nuevo por ciclo.
         </p>
-        <Button className="font-bold" onClick={startCreate}>
-          <Plus className="size-4" /> Nuevo concepto
-        </Button>
+        <Allowed any={EDIT.tesoreria}>
+          <Button className="font-bold" onClick={startCreate}>
+            <Plus className="size-4" /> Nuevo concepto
+          </Button>
+        </Allowed>
       </div>
 
       <div className="rounded-md border bg-card">
@@ -197,14 +200,16 @@ function ConceptosSection() {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Editar ${c.name}`}
-                    onClick={() => startEdit(c)}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  <Allowed any={EDIT.tesoreria}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Editar ${c.name}`}
+                      onClick={() => startEdit(c)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}
@@ -396,10 +401,12 @@ function RecargosSection() {
           . Los cargos con beca dentro de su periodo de tolerancia no generan
           recargo; al vencer la tolerancia se pierde la beca. No se duplican.
         </p>
-        <Button className="font-bold" disabled={run.isPending} onClick={() => run.mutate()}>
-          <AlarmClock className="size-4" />
-          {run.isPending ? "Aplicando…" : "Aplicar recargos"}
-        </Button>
+        <Allowed any={EDIT.tesoreria}>
+          <Button className="font-bold" disabled={run.isPending} onClick={() => run.mutate()}>
+            <AlarmClock className="size-4" />
+            {run.isPending ? "Aplicando…" : "Aplicar recargos"}
+          </Button>
+        </Allowed>
       </CardContent>
     </Card>
   );
@@ -457,15 +464,17 @@ function BecaPctsCard() {
           {pcts.map((p) => (
             <Badge key={p} variant="secondary" className="gap-1 text-sm" data-numeric>
               {p}%
-              <button
-                type="button"
-                aria-label={`Quitar ${p}%`}
-                className="ml-1 hover:text-destructive"
-                disabled={save.isPending}
-                onClick={() => save.mutate(pcts.filter((x) => x !== p))}
-              >
-                <X className="size-3" />
-              </button>
+              <Allowed any={EDIT.becas}>
+                <button
+                  type="button"
+                  aria-label={`Quitar ${p}%`}
+                  className="ml-1 hover:text-destructive"
+                  disabled={save.isPending}
+                  onClick={() => save.mutate(pcts.filter((x) => x !== p))}
+                >
+                  <X className="size-3" />
+                </button>
+              </Allowed>
             </Badge>
           ))}
           {pcts.length === 0 && (
@@ -491,9 +500,11 @@ function BecaPctsCard() {
             value={newPct}
             onChange={(e) => setNewPct(e.target.value)}
           />
-          <Button type="submit" variant="outline" disabled={save.isPending || !newPct}>
-            <Plus className="size-4" /> Agregar
-          </Button>
+          <Allowed any={EDIT.becas}>
+            <Button type="submit" variant="outline" disabled={save.isPending || !newPct}>
+              <Plus className="size-4" /> Agregar
+            </Button>
+          </Allowed>
         </form>
       </CardContent>
     </Card>
@@ -562,13 +573,15 @@ function InstitucionReciboCard() {
             />
           </div>
           <div className="flex items-end">
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={save.isPending || form === null}
-            >
-              {save.isPending ? "Guardando…" : "Guardar encabezado"}
-            </Button>
+            <Allowed any={EDIT.configuracion}>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={save.isPending || form === null}
+              >
+                {save.isPending ? "Guardando…" : "Guardar encabezado"}
+              </Button>
+            </Allowed>
           </div>
         </form>
       </CardContent>

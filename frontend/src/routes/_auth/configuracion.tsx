@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/configuracion")({
   component: ConfiguracionPage,
@@ -106,13 +107,15 @@ function AcademicoSettings() {
               onChange={(e) => setValue(e.target.value)}
             />
           </div>
-          <Button
-            type="submit"
-            className="font-bold"
-            disabled={!valid || save.isPending || n === institution.max_failed_to_promote}
-          >
-            {save.isPending ? "Guardando…" : "Guardar"}
-          </Button>
+          <Allowed any={EDIT.configuracion}>
+            <Button
+              type="submit"
+              className="font-bold"
+              disabled={!valid || save.isPending || n === institution.max_failed_to_promote}
+            >
+              {save.isPending ? "Guardando…" : "Guardar"}
+            </Button>
+          </Allowed>
         </form>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>
@@ -180,13 +183,15 @@ function InstitucionSettings() {
             />
           </div>
           <div className="sm:col-span-2">
-            <Button
-              type="submit"
-              className="font-bold"
-              disabled={!form || !model.name.trim() || !model.short_name.trim() || save.isPending}
-            >
-              {save.isPending ? "Guardando…" : "Guardar"}
-            </Button>
+            <Allowed any={EDIT.configuracion}>
+              <Button
+                type="submit"
+                className="font-bold"
+                disabled={!form || !model.name.trim() || !model.short_name.trim() || save.isPending}
+              >
+                {save.isPending ? "Guardando…" : "Guardar"}
+              </Button>
+            </Allowed>
           </div>
         </form>
       </CardContent>

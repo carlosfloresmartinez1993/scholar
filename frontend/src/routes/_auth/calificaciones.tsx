@@ -53,6 +53,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT, useAllowed } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/calificaciones")({
   component: CalificacionesPage,
@@ -94,6 +95,7 @@ function CalificacionesPage() {
 
 function GradeGridSection({ groupSubjectId }: { groupSubjectId: string }) {
   const queryClient = useQueryClient();
+  const mayEdit = useAllowed()(EDIT.calificaciones);
   const { data: grid, isLoading } = useQuery({
     queryKey: queryKeys.gradeGrid(groupSubjectId),
     queryFn: () => api<GradeGrid>(`/grades/group-subjects/${groupSubjectId}/grid`),
@@ -225,13 +227,15 @@ function GradeGridSection({ groupSubjectId }: { groupSubjectId: string }) {
             {editCount} sin guardar
           </span>
         )}
-        <Button
-          className="font-bold"
-          disabled={saveBatch.isPending || editCount === 0}
-          onClick={save}
-        >
-          {saveBatch.isPending ? "Guardando…" : "Guardar calificaciones"}
-        </Button>
+        <Allowed any={EDIT.calificaciones}>
+          <Button
+            className="font-bold"
+            disabled={saveBatch.isPending || editCount === 0}
+            onClick={save}
+          >
+            {saveBatch.isPending ? "Guardando…" : "Guardar calificaciones"}
+          </Button>
+        </Allowed>
       </div>
       <div className="overflow-x-auto rounded-md border bg-card">
         <Table>
@@ -298,7 +302,7 @@ function GradeGridSection({ groupSubjectId }: { groupSubjectId: string }) {
                       className={`mx-auto h-8 w-20 text-center ${
                         edited ? "ring-2 ring-primary/40" : ""
                       }`}
-                      disabled={saveBatch.isPending || locked}
+                      disabled={saveBatch.isPending || locked || !mayEdit}
                       onChange={(e) =>
                         setEdits((prev) => ({ ...prev, [key]: e.target.value }))
                       }
@@ -405,14 +409,16 @@ function ActasSection({ groupSubjectId }: { groupSubjectId: string }) {
               <SelectItem value="extraordinaria">Extraordinaria</SelectItem>
             </SelectContent>
           </Select>
-          <Button
-            className="font-bold"
-            disabled={generate.isPending}
-            onClick={() => generate.mutate()}
-          >
-            <FileText className="size-4" />
-            {generate.isPending ? "Generando…" : "Generar acta"}
-          </Button>
+          <Allowed any={EDIT.actas}>
+            <Button
+              className="font-bold"
+              disabled={generate.isPending}
+              onClick={() => generate.mutate()}
+            >
+              <FileText className="size-4" />
+              {generate.isPending ? "Generando…" : "Generar acta"}
+            </Button>
+          </Allowed>
         </div>
       </div>
 
@@ -455,17 +461,19 @@ function ActasSection({ groupSubjectId }: { groupSubjectId: string }) {
                     <Eye className="size-4" /> Ver
                   </Button>
                   {!a.signed_at && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!me}
-                      onClick={() => {
-                        setSignName(me?.full_name ?? "");
-                        setSigning(a);
-                      }}
-                    >
-                      <FileSignature className="size-4" /> Firmar
-                    </Button>
+                    <Allowed any={EDIT.actas}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={!me}
+                        onClick={() => {
+                          setSignName(me?.full_name ?? "");
+                          setSigning(a);
+                        }}
+                      >
+                        <FileSignature className="size-4" /> Firmar
+                      </Button>
+                    </Allowed>
                   )}
                 </TableCell>
               </TableRow>

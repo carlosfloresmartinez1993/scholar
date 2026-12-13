@@ -50,6 +50,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/tesoreria_/becas")({
   component: BecasPage,
@@ -169,9 +170,11 @@ function BecasSection() {
               envían como solicitud.
             </p>
           )}
-          <Button className="font-bold" onClick={() => setCreateOpen(true)}>
-            <Plus className="size-4" /> Crear beca
-          </Button>
+          <Allowed any={EDIT.tesoreria}>
+            <Button className="font-bold" onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4" /> Crear beca
+            </Button>
+          </Allowed>
         </div>
       </div>
 
@@ -231,21 +234,25 @@ function BecasSection() {
                 <TableCell className="text-right">
                   {s.status === "solicitada" && canAuthorize ? (
                     <div className="flex justify-end gap-2">
-                      <Button
-                        size="sm"
-                        disabled={act.isPending}
-                        onClick={() => act.mutate({ id: s.id, action: "authorize" })}
-                      >
-                        <Check className="size-4" /> Autorizar
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={act.isPending}
-                        onClick={() => act.mutate({ id: s.id, action: "reject" })}
-                      >
-                        <X className="size-4" /> Rechazar
-                      </Button>
+                      <Allowed any={EDIT.becas}>
+                        <Button
+                          size="sm"
+                          disabled={act.isPending}
+                          onClick={() => act.mutate({ id: s.id, action: "authorize" })}
+                        >
+                          <Check className="size-4" /> Autorizar
+                        </Button>
+                      </Allowed>
+                      <Allowed any={EDIT.becas}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={act.isPending}
+                          onClick={() => act.mutate({ id: s.id, action: "reject" })}
+                        >
+                          <X className="size-4" /> Rechazar
+                        </Button>
+                      </Allowed>
                     </div>
                   ) : (
                     <span className="text-xs text-muted-foreground">—</span>

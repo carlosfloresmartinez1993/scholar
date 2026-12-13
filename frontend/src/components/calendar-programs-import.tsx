@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 const STATUS: Record<CalendarProgramPreview["status"], { label: string; variant: "default" | "secondary" | "outline" | "destructive" }> = {
   nueva: { label: "Nueva", variant: "default" },
@@ -42,9 +43,11 @@ export function CalendarProgramsImportButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <CalendarDays className="size-4" /> Importar del calendario
-      </Button>
+      <Allowed any={EDIT.programas}>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          <CalendarDays className="size-4" /> Importar del calendario
+        </Button>
+      </Allowed>
       {open && <ImportDialog onClose={() => setOpen(false)} />}
     </>
   );

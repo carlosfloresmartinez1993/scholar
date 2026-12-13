@@ -139,6 +139,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 const DETAIL_TABS = [
   "datos",
@@ -334,24 +335,26 @@ function DatosTab({ student }: { student: Student }) {
       <CardContent className="space-y-3 p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold">Datos personales</h2>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setForm({
-                full_name: student.full_name,
-                email: student.email,
-                phone: student.phone,
-                control_number: student.control_number ?? "",
-                status: student.status,
-                campus_id: student.campus_id,
-                generation_term_id: student.generation_term_id ?? "",
-              });
-              setOpen(true);
-            }}
-          >
-            <Pencil className="size-4" /> Editar
-          </Button>
+          <Allowed any={EDIT.alumnos}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setForm({
+                  full_name: student.full_name,
+                  email: student.email,
+                  phone: student.phone,
+                  control_number: student.control_number ?? "",
+                  status: student.status,
+                  campus_id: student.campus_id,
+                  generation_term_id: student.generation_term_id ?? "",
+                });
+                setOpen(true);
+              }}
+            >
+              <Pencil className="size-4" /> Editar
+            </Button>
+          </Allowed>
         </div>
         <DetailRow label="CURP" value={student.curp} />
         <DetailRow label="Matrícula" value={student.enrollment_number} />
@@ -592,23 +595,27 @@ function PortalAccessCard({ student }: { student: Student }) {
             </p>
             <div>
               {active ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={disable.isPending}
-                  onClick={() => disable.mutate()}
-                >
-                  {disable.isPending ? "Desactivando…" : "Desactivar"}
-                </Button>
+                <Allowed any={EDIT.alumnos}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={disable.isPending}
+                    onClick={() => disable.mutate()}
+                  >
+                    {disable.isPending ? "Desactivando…" : "Desactivar"}
+                  </Button>
+                </Allowed>
               ) : (
-                <Button
-                  size="sm"
-                  className="font-bold"
-                  disabled={enable.isPending || !student.email}
-                  onClick={() => enable.mutate()}
-                >
-                  {enable.isPending ? "Habilitando…" : "Habilitar"}
-                </Button>
+                <Allowed any={EDIT.alumnos}>
+                  <Button
+                    size="sm"
+                    className="font-bold"
+                    disabled={enable.isPending || !student.email}
+                    onClick={() => enable.mutate()}
+                  >
+                    {enable.isPending ? "Habilitando…" : "Habilitar"}
+                  </Button>
+                </Allowed>
               )}
             </div>
           </>
@@ -738,13 +745,15 @@ function ExpedienteTab({
           <CardContent className="space-y-3 p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">Documentos emitidos</h2>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIssueOpen(true)}
-              >
-                <FilePlus className="size-4" /> Emitir documento
-              </Button>
+              <Allowed any={EDIT.alumnos}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIssueOpen(true)}
+                >
+                  <FilePlus className="size-4" /> Emitir documento
+                </Button>
+              </Allowed>
             </div>
             {expediente.issued_documents.length === 0 && (
               <p className="text-sm text-muted-foreground">
@@ -783,9 +792,11 @@ function ExpedienteTab({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">Documentos entregados</h2>
-          <Button variant="outline" onClick={() => setUploadOpen(true)}>
-            <Upload className="size-4" /> Subir documento
-          </Button>
+          <Allowed any={EDIT.alumnos}>
+            <Button variant="outline" onClick={() => setUploadOpen(true)}>
+              <Upload className="size-4" /> Subir documento
+            </Button>
+          </Allowed>
         </div>
         <div className="rounded-md border bg-card">
           <Table>
@@ -836,27 +847,31 @@ function ExpedienteTab({
                     </Button>
                     {d.status === "pendiente" && (
                       <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={review.isPending}
-                          onClick={() =>
-                            review.mutate({
-                              documentId: d.id,
-                              status: "aceptado",
-                            })
-                          }
-                        >
-                          <Check className="size-4 text-green-600" /> Aceptar
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={review.isPending}
-                          onClick={() => setRejecting(d.id)}
-                        >
-                          <X className="size-4 text-destructive" /> Rechazar
-                        </Button>
+                        <Allowed any={EDIT.alumnos}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={review.isPending}
+                            onClick={() =>
+                              review.mutate({
+                                documentId: d.id,
+                                status: "aceptado",
+                              })
+                            }
+                          >
+                            <Check className="size-4 text-green-600" /> Aceptar
+                          </Button>
+                        </Allowed>
+                        <Allowed any={EDIT.alumnos}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={review.isPending}
+                            onClick={() => setRejecting(d.id)}
+                          >
+                            <X className="size-4 text-destructive" /> Rechazar
+                          </Button>
+                        </Allowed>
                       </>
                     )}
                   </TableCell>
@@ -1387,24 +1402,30 @@ function AcademicoTab({
               )}
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="outline"
-                disabled={!currentPlanId}
-                onClick={() => setChangingRvoe(true)}
-              >
-                <ArrowRightLeft className="size-4" /> Cambio de RVOE
-              </Button>
-              <Button
-                variant="outline"
-                disabled={!currentPlanId}
-                onClick={() => setRecognizing(true)}
-              >
-                <FileCheck className="size-4" /> Reconocer estudios previos
-              </Button>
-              {kardex?.rvoe_change && (
-                <Button variant="outline" onClick={() => setReverting(true)}>
-                  <Undo2 className="size-4" /> Revertir cambio de RVOE
+              <Allowed any={EDIT.rvoe}>
+                <Button
+                  variant="outline"
+                  disabled={!currentPlanId}
+                  onClick={() => setChangingRvoe(true)}
+                >
+                  <ArrowRightLeft className="size-4" /> Cambio de RVOE
                 </Button>
+              </Allowed>
+              <Allowed any={EDIT.kardex}>
+                <Button
+                  variant="outline"
+                  disabled={!currentPlanId}
+                  onClick={() => setRecognizing(true)}
+                >
+                  <FileCheck className="size-4" /> Reconocer estudios previos
+                </Button>
+              </Allowed>
+              {kardex?.rvoe_change && (
+                <Allowed any={EDIT.rvoe}>
+                  <Button variant="outline" onClick={() => setReverting(true)}>
+                    <Undo2 className="size-4" /> Revertir cambio de RVOE
+                  </Button>
+                </Allowed>
               )}
               <Button
                 variant="outline"
@@ -1682,36 +1703,42 @@ function KardexTable({ kardex, studentId }: { kardex: StudentKardex; studentId: 
                     <span className="flex flex-wrap items-center gap-1">
                       <KardexStatusBadge row={r} />
                       {r.recognition && r.final_grade == null && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-6 px-2 text-xs"
-                          onClick={() => setGrading(r)}
-                        >
-                          Registrar calificación
-                        </Button>
+                        <Allowed any={EDIT.kardex}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            onClick={() => setGrading(r)}
+                          >
+                            Registrar calificación
+                          </Button>
+                        </Allowed>
                       )}
                       {r.subject_enrollment_id && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 px-2 text-xs"
-                          onClick={() => setCorrecting(r)}
-                        >
-                          Corregir
-                        </Button>
+                        <Allowed any={EDIT.kardex}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            onClick={() => setCorrecting(r)}
+                          >
+                            Corregir
+                          </Button>
+                        </Allowed>
                       )}
                       {(r.status === "pendiente" || r.status === "reprobada") &&
                         r.period_number <= currentPeriod &&
                         !settled.has(r.plan_subject_id) && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-6 px-2 text-xs"
-                          onClick={() => setTakingElsewhere(r)}
-                        >
-                          Cursar en otro grupo
-                        </Button>
+                        <Allowed any={EDIT.movimientos}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            onClick={() => setTakingElsewhere(r)}
+                          >
+                            Cursar en otro grupo
+                          </Button>
+                        </Allowed>
                       )}
                     </span>
                   </TableCell>
@@ -1757,14 +1784,16 @@ function KardexTable({ kardex, studentId }: { kardex: StudentKardex; studentId: 
                   ))}
                   <TableCell className="text-right">
                     {r.subject_enrollment_id && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 px-2 text-xs"
-                        onClick={() => setCorrecting(r)}
-                      >
-                        Corregir
-                      </Button>
+                      <Allowed any={EDIT.kardex}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-xs"
+                          onClick={() => setCorrecting(r)}
+                        >
+                          Corregir
+                        </Button>
+                      </Allowed>
                     )}
                   </TableCell>
                 </TableRow>
@@ -1929,15 +1958,21 @@ function CuentaTab({
           />
         )}
         <div className="ml-auto flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setChargeOpen(true)}>
-            <Plus className="size-4" /> Nuevo cargo
-          </Button>
-          <Button variant="outline" onClick={() => setPlanOpen(true)}>
-            <BadgeDollarSign className="size-4" /> Plan de pagos
-          </Button>
-          <Button className="font-bold" onClick={() => setPaymentOpen(true)}>
-            <Plus className="size-4" /> Registrar pago
-          </Button>
+          <Allowed any={EDIT.tesoreria}>
+            <Button variant="outline" onClick={() => setChargeOpen(true)}>
+              <Plus className="size-4" /> Nuevo cargo
+            </Button>
+          </Allowed>
+          <Allowed any={EDIT.tesoreria}>
+            <Button variant="outline" onClick={() => setPlanOpen(true)}>
+              <BadgeDollarSign className="size-4" /> Plan de pagos
+            </Button>
+          </Allowed>
+          <Allowed any={EDIT.tesoreria}>
+            <Button className="font-bold" onClick={() => setPaymentOpen(true)}>
+              <Plus className="size-4" /> Registrar pago
+            </Button>
+          </Allowed>
         </div>
       </div>
 
@@ -1988,15 +2023,17 @@ function CuentaTab({
                   </TableCell>
                   <TableCell>
                     {c.status !== "cancelado" && c.status !== "pagado" && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive"
-                        disabled={cancelCharge.isPending}
-                        onClick={() => cancelCharge.mutate(c.id)}
-                      >
-                        Cancelar
-                      </Button>
+                      <Allowed any={EDIT.cancelarPagos}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive"
+                          disabled={cancelCharge.isPending}
+                          onClick={() => cancelCharge.mutate(c.id)}
+                        >
+                          Cancelar
+                        </Button>
+                      </Allowed>
                     )}
                   </TableCell>
                 </TableRow>
@@ -2063,14 +2100,16 @@ function CuentaTab({
                         >
                           Recibo
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive"
-                          onClick={() => setCancellingPayment(p.id)}
-                        >
-                          Cancelar
-                        </Button>
+                        <Allowed any={EDIT.cancelarPagos}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive"
+                            onClick={() => setCancellingPayment(p.id)}
+                          >
+                            Cancelar
+                          </Button>
+                        </Allowed>
                       </div>
                     )}
                   </TableCell>
@@ -2094,9 +2133,11 @@ function CuentaTab({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">Becas</h2>
-          <Button variant="outline" onClick={() => setBecaOpen(true)}>
-            <Plus className="size-4" /> Nueva beca
-          </Button>
+          <Allowed any={EDIT.tesoreria}>
+            <Button variant="outline" onClick={() => setBecaOpen(true)}>
+              <Plus className="size-4" /> Nueva beca
+            </Button>
+          </Allowed>
         </div>
         <div className="rounded-md border bg-card">
           <Table>
@@ -2834,15 +2875,17 @@ function JustificantesTab({ student }: { student: Student }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Justificantes de inasistencia</h2>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setForm({ reason: "", date_from: todayISO(), date_to: todayISO() });
-            setOpen(true);
-          }}
-        >
-          <Plus className="size-4" /> Nuevo justificante
-        </Button>
+        <Allowed any={EDIT.justificantes}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setForm({ reason: "", date_from: todayISO(), date_to: todayISO() });
+              setOpen(true);
+            }}
+          >
+            <Plus className="size-4" /> Nuevo justificante
+          </Button>
+        </Allowed>
       </div>
 
       <div className="rounded-md border bg-card">

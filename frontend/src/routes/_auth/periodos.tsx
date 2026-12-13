@@ -42,6 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/periodos")({
   component: PeriodosPage,
@@ -157,9 +158,11 @@ function PeriodosPage() {
         <h1 className="text-3xl">Ciclos escolares</h1>
         <div className="flex items-center gap-2">
           <ImportTermsButton />
-          <Button onClick={openCreate} className="font-bold">
-            <Plus className="size-4" /> Nuevo ciclo
-          </Button>
+          <Allowed any={EDIT.periodos}>
+            <Button onClick={openCreate} className="font-bold">
+              <Plus className="size-4" /> Nuevo ciclo
+            </Button>
+          </Allowed>
         </div>
       </div>
 
@@ -236,25 +239,29 @@ function PeriodosPage() {
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {t.calendar_term_id && (
+                    <Allowed any={EDIT.periodos}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => sync.mutate(t)}
+                        disabled={sync.isPending}
+                        aria-label="Sincronizar fechas"
+                        title="Sincronizar fechas con el calendario"
+                      >
+                        <RefreshCw className="size-4" />
+                      </Button>
+                    </Allowed>
+                  )}
+                  <Allowed any={EDIT.periodos}>
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => sync.mutate(t)}
-                      disabled={sync.isPending}
-                      aria-label="Sincronizar fechas"
-                      title="Sincronizar fechas con el calendario"
+                      onClick={() => openEdit(t)}
+                      aria-label="Editar"
                     >
-                      <RefreshCw className="size-4" />
+                      <Pencil className="size-4" />
                     </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => openEdit(t)}
-                    aria-label="Editar"
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}
@@ -266,9 +273,11 @@ function PeriodosPage() {
                 >
                   <div className="flex flex-col items-center gap-3">
                     <span>Sin ciclos registrados</span>
-                    <Button onClick={openCreate} className="font-bold">
-                      <Plus className="size-4" /> Nuevo ciclo
-                    </Button>
+                    <Allowed any={EDIT.periodos}>
+                      <Button onClick={openCreate} className="font-bold">
+                        <Plus className="size-4" /> Nuevo ciclo
+                      </Button>
+                    </Allowed>
                   </div>
                 </TableCell>
               </TableRow>
@@ -410,9 +419,11 @@ function ImportTermsButton() {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <CalendarDays className="size-4" /> Importar del calendario
-      </Button>
+      <Allowed any={EDIT.periodos}>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          <CalendarDays className="size-4" /> Importar del calendario
+        </Button>
+      </Allowed>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>

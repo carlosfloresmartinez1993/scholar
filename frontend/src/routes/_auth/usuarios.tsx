@@ -36,6 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/usuarios")({
   component: UsuariosPage,
@@ -135,16 +136,18 @@ function UsuariosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl">Usuarios</h1>
-        <Button
-          className="font-bold"
-          onClick={() => {
-            setEditing(null);
-            setForm(emptyForm);
-            setOpen(true);
-          }}
-        >
-          <Plus className="size-4" /> Nuevo usuario
-        </Button>
+        <Allowed any={EDIT.usuarios}>
+          <Button
+            className="font-bold"
+            onClick={() => {
+              setEditing(null);
+              setForm(emptyForm);
+              setOpen(true);
+            }}
+          >
+            <Plus className="size-4" /> Nuevo usuario
+          </Button>
+        </Allowed>
       </div>
 
       <div className="rounded-md border bg-card">
@@ -186,26 +189,28 @@ function UsuariosPage() {
                   {formatDateTime(u.created_at)}
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Editar"
-                    onClick={() => {
-                      setEditing(u);
-                      setForm({
-                        email: u.email,
-                        full_name: u.full_name,
-                        password: "",
-                        role: u.role,
-                        is_active: u.is_active,
-                        is_superuser: u.is_superuser,
-                        campuses: u.all_campuses ? [] : (u.campuses ?? []),
-                      });
-                      setOpen(true);
-                    }}
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
+                  <Allowed any={EDIT.usuarios}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Editar"
+                      onClick={() => {
+                        setEditing(u);
+                        setForm({
+                          email: u.email,
+                          full_name: u.full_name,
+                          password: "",
+                          role: u.role,
+                          is_active: u.is_active,
+                          is_superuser: u.is_superuser,
+                          campuses: u.all_campuses ? [] : (u.campuses ?? []),
+                        });
+                        setOpen(true);
+                      }}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </Allowed>
                 </TableCell>
               </TableRow>
             ))}

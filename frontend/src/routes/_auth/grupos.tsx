@@ -82,6 +82,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT, useAllowed } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/grupos")({
   component: GruposPage,
@@ -231,16 +232,20 @@ function GruposPage() {
             </SelectContent>
           </Select>
           <ImportCalendarGroupsButton termId={termId ?? null} />
-          <Button variant="outline" onClick={() => setPromoteOpen(true)}>
-            <ArrowUpCircle className="size-4" /> Promoción de ciclo
-          </Button>
-          <Button
-            className="font-bold"
-            disabled={!termId}
-            onClick={() => setCreateOpen(true)}
-          >
-            <Plus className="size-4" /> Nuevo grupo
-          </Button>
+          <Allowed any={EDIT.promocion}>
+            <Button variant="outline" onClick={() => setPromoteOpen(true)}>
+              <ArrowUpCircle className="size-4" /> Promoción de ciclo
+            </Button>
+          </Allowed>
+          <Allowed any={EDIT.grupos}>
+            <Button
+              className="font-bold"
+              disabled={!termId}
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="size-4" /> Nuevo grupo
+            </Button>
+          </Allowed>
         </div>
       </div>
 
@@ -776,6 +781,7 @@ function GroupCalendarLink({ group }: { group: Group }) {
     retry: false,
   });
 
+  const allowed = useAllowed();
   const link = useMutation({
     mutationFn: (calendarGroupId: string | null) =>
       linkGroupToCalendar(group.id, calendarGroupId),
@@ -812,7 +818,7 @@ function GroupCalendarLink({ group }: { group: Group }) {
             <Select
               value={group.calendar_group_id ?? NONE}
               onValueChange={(v) => link.mutate(v === NONE ? null : v)}
-              disabled={link.isPending}
+              disabled={link.isPending || !allowed(EDIT.grupos)}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Vincular grupo del calendario" />
@@ -995,15 +1001,17 @@ function GroupDetail({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">Materias del grupo {group.code}</h2>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setEditingSubject(null);
-              setSubjectDialogOpen(true);
-            }}
-          >
-            <Plus className="size-4" /> Agregar materia
-          </Button>
+          <Allowed any={EDIT.grupos}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditingSubject(null);
+                setSubjectDialogOpen(true);
+              }}
+            >
+              <Plus className="size-4" /> Agregar materia
+            </Button>
+          </Allowed>
         </div>
         <div className="rounded-md border bg-card">
           <Table>
@@ -1050,34 +1058,40 @@ function GroupDetail({
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">Alumnos inscritos</h2>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              disabled={generateCharges.isPending}
-              onClick={() => generateCharges.mutate()}
-            >
-              {generateCharges.isPending
-                ? "Generando…"
-                : "Generar cargos del grupo"}
-            </Button>
-            <Button
-              className="font-bold"
-              disabled={(groupSubjects ?? []).length === 0}
-              title={
-                (groupSubjects ?? []).length === 0
-                  ? "Agregue materias al grupo antes de inscribir alumnos"
-                  : undefined
-              }
-              onClick={() => setEnrollOpen(true)}
-            >
-              <UserPlus className="size-4" /> Inscribir alumno
-            </Button>
-            <Button
-              variant="outline"
-              disabled={(groupSubjects ?? []).length === 0}
-              onClick={() => setOtherGroupOpen(true)}
-            >
-              <UserPlus className="size-4" /> Alumno de otro grupo
-            </Button>
+            <Allowed any={EDIT.tesoreria}>
+              <Button
+                variant="outline"
+                disabled={generateCharges.isPending}
+                onClick={() => generateCharges.mutate()}
+              >
+                {generateCharges.isPending
+                  ? "Generando…"
+                  : "Generar cargos del grupo"}
+              </Button>
+            </Allowed>
+            <Allowed any={EDIT.movimientos}>
+              <Button
+                className="font-bold"
+                disabled={(groupSubjects ?? []).length === 0}
+                title={
+                  (groupSubjects ?? []).length === 0
+                    ? "Agregue materias al grupo antes de inscribir alumnos"
+                    : undefined
+                }
+                onClick={() => setEnrollOpen(true)}
+              >
+                <UserPlus className="size-4" /> Inscribir alumno
+              </Button>
+            </Allowed>
+            <Allowed any={EDIT.movimientos}>
+              <Button
+                variant="outline"
+                disabled={(groupSubjects ?? []).length === 0}
+                onClick={() => setOtherGroupOpen(true)}
+              >
+                <UserPlus className="size-4" /> Alumno de otro grupo
+              </Button>
+            </Allowed>
           </div>
         </div>
         <div className="rounded-md border bg-card">
@@ -1109,28 +1123,34 @@ function GroupDetail({
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex flex-wrap justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setAddingTo(s)}
-                      >
-                        <Plus className="size-4" /> Agregar materias
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setDroppingFrom(s)}
-                      >
-                        <UserMinus className="size-4" /> Baja de materias
-                      </Button>
-                      {!fromOtherGroup.has(s.student_id) && (
+                      <Allowed any={EDIT.movimientos}>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setMoving(s)}
+                          onClick={() => setAddingTo(s)}
                         >
-                          <ArrowRightLeft className="size-4" /> Cambiar de grupo
+                          <Plus className="size-4" /> Agregar materias
                         </Button>
+                      </Allowed>
+                      <Allowed any={EDIT.movimientos}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDroppingFrom(s)}
+                        >
+                          <UserMinus className="size-4" /> Baja de materias
+                        </Button>
+                      </Allowed>
+                      {!fromOtherGroup.has(s.student_id) && (
+                        <Allowed any={EDIT.movimientos}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setMoving(s)}
+                          >
+                            <ArrowRightLeft className="size-4" /> Cambiar de grupo
+                          </Button>
+                        </Allowed>
                       )}
                     </div>
                   </TableCell>
@@ -1284,6 +1304,7 @@ function GroupSubjectRow({
   teachers: UserPublic[];
   subjectLabel: string;
 }) {
+  const mayEdit = useAllowed()(EDIT.grupos);
   const queryClient = useQueryClient();
   const [schedule, setSchedule] = useState(gs.schedule_text ?? "");
 
@@ -1325,7 +1346,7 @@ function GroupSubjectRow({
           onValueChange={(v) =>
             save.mutate({ teacher_user_id: v === NONE ? null : v })
           }
-          disabled={save.isPending}
+          disabled={save.isPending || !mayEdit}
         >
           <SelectTrigger className="w-full" aria-label="Profesor">
             <SelectValue placeholder="Sin asignar" />
@@ -1343,7 +1364,7 @@ function GroupSubjectRow({
       <TableCell>
         <Input
           value={schedule}
-          disabled={save.isPending}
+          disabled={save.isPending || !mayEdit}
           onChange={(e) => setSchedule(e.target.value)}
           onBlur={commitSchedule}
           onKeyDown={(e) => {

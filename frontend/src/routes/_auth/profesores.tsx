@@ -34,6 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Allowed, EDIT } from "@/components/allowed";
 
 export const Route = createFileRoute("/_auth/profesores")({
   component: ProfesoresPage,
@@ -91,9 +92,11 @@ function ProfesoresPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl">Profesores</h1>
-        <Button className="font-bold" onClick={() => setEditing("new")}>
-          <Plus className="size-4" /> Nuevo profesor
-        </Button>
+        <Allowed any={EDIT.profesores}>
+          <Button className="font-bold" onClick={() => setEditing("new")}>
+            <Plus className="size-4" /> Nuevo profesor
+          </Button>
+        </Allowed>
       </div>
       <p className="text-sm text-muted-foreground">
         Aquí se dan de alta los profesores (su acceso les llega por correo) y se lleva su
@@ -239,18 +242,22 @@ function TeacherFicha({
             className="size-20 text-2xl"
           />
           <div className="flex gap-1">
-            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setPhotoOpen(true)}>
-              {t.has_photo ? "Cambiar foto" : "Poner foto"}
-            </Button>
-            {t.has_photo && (
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto p-0 text-xs text-muted-foreground"
-                onClick={() => removePhoto.mutate()}
-              >
-                · Quitar
+            <Allowed any={EDIT.profesores}>
+              <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setPhotoOpen(true)}>
+                {t.has_photo ? "Cambiar foto" : "Poner foto"}
               </Button>
+            </Allowed>
+            {t.has_photo && (
+              <Allowed any={EDIT.profesores}>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-xs text-muted-foreground"
+                  onClick={() => removePhoto.mutate()}
+                >
+                  · Quitar
+                </Button>
+              </Allowed>
             )}
           </div>
         </div>
@@ -270,9 +277,11 @@ function TeacherFicha({
           upload={(blob) => apiUpload(`/teachers/${teacherId}/photo`, photoForm(blob))}
           onSaved={photoChanged}
         />
-        <Button variant="outline" onClick={() => onEdit(t)}>
-          <Pencil className="size-4" /> Editar
-        </Button>
+        <Allowed any={EDIT.profesores}>
+          <Button variant="outline" onClick={() => onEdit(t)}>
+            <Pencil className="size-4" /> Editar
+          </Button>
+        </Allowed>
       </div>
       {t.cv_summary && <p className="whitespace-pre-line text-sm">{t.cv_summary}</p>}
 

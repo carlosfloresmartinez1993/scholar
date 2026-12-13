@@ -311,8 +311,8 @@ function AppShell() {
           <main className="min-w-0 flex-1 p-6">
             {readOnlyHere(me, location.pathname) && (
               <div className="mb-4 rounded-md border border-sky-300 bg-sky-50 px-4 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
-                <b>Solo lectura.</b> Tu rol puede ver esta sección, pero no modificarla: si intentas
-                guardar algo, el sistema no lo permitirá.
+                <b>Solo lectura.</b> Tu rol puede ver esta sección, pero no modificarla; por eso
+                no aparecen los botones para agregar, editar o borrar.
               </div>
             )}
             <Outlet />
