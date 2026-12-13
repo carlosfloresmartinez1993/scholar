@@ -105,6 +105,7 @@ from app.models.student import (
     StudentRelative,
     StudentPublic,
     StudentStatus,
+    StudentStatusChange,
     StudentUpdate,
     SubjectEnrollment,
     SubjectEnrollmentPublic,

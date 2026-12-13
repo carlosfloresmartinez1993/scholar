@@ -498,6 +498,23 @@ class PlanChange(SQLModel, table=True):
     revert_reason: str = Field(default="", max_length=255)
 
 
+class StudentStatusChange(SQLModel, table=True):
+    """Each change of a student's estatus (baja temporal/definitiva, reingreso,
+    egreso): when, from what to what, why and in which ciclo. The official record of
+    bajas and reingresos; the bitácora keeps its own line besides."""
+    __tablename__ = "student_status_changes"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    student_id: uuid.UUID = Field(foreign_key="students.id", index=True)
+    from_status: str = Field(max_length=32)
+    to_status: str = Field(max_length=32, index=True)
+    reason: str = Field(default="")  # motivo de la baja / nota del reingreso
+    detail: str = Field(default="")  # e.g. «reingreso al grupo SW-3A»
+    # the ciclo of the student's group at the time (empty if they had none)
+    term_id: uuid.UUID | None = Field(default=None, foreign_key="terms.id", index=True)
+    changed_by: str = Field(default="", max_length=255)
+    changed_at: datetime = Field(default_factory=utcnow, index=True)
+
+
 class SubjectEnrollmentPublic(SQLModel):
     id: uuid.UUID
     group_enrollment_id: uuid.UUID

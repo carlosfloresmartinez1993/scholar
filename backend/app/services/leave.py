@@ -31,6 +31,7 @@ from app.services.academics import (
     passed_subject_ids,
 )
 from app.services.enrollment import enroll_student_core
+from app.services.student_status import record_status_change
 from app.services.treasury import build_account_statement
 
 ON_LEAVE = (StudentStatus.baja_temporal, StudentStatus.baja_definitiva)
@@ -90,6 +91,7 @@ async def apply_leave(session: AsyncSession, actor: str, student: Student, kind:
     if not reason:
         raise HTTPException(status_code=422, detail="Escribe el motivo de la baja")
     old = _status(student)
+    await record_status_change(session, student, old, new, actor=actor, reason=reason)
     student.status = new
     session.add(student)
     audit.record(session, actor=actor, action="student.updated", entity="student",
@@ -249,6 +251,7 @@ async def apply_return(
             plan_subject_ids=plan_subject_ids, waive_enrollment_fee=waive_enrollment_fee,
         )
         where = f"reingreso al grupo {group.code}"
+        proposal_group = None
     else:
         proposal_group = (
             await session.exec(
@@ -263,6 +266,9 @@ async def apply_return(
         if proposal_group is None:
             raise HTTPException(status_code=409, detail="Elige el grupo al que regresa el alumno")
         where = f"reingreso en su grupo {proposal_group.code}"
+    await record_status_change(
+        session, student, old, StudentStatus.activo, actor=current_user.email, reason=note,
+        detail=where, term_id=(group or proposal_group).term_id)
     detail = f"status: {old} -> activo — motivo: {where}" + (f". {note.strip()}" if note.strip() else "")
     audit.record(session, actor=current_user.email, action="student.updated", entity="student",
                  entity_id=str(student.id), detail=detail)

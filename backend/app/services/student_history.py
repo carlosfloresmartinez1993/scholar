@@ -23,6 +23,7 @@ from app.models import (
     Program,
     Rvoe,
     Student,
+    StudentStatusChange,
     StudentPlanEnrollment,
     SubjectEnrollment,
     Term,
@@ -36,7 +37,6 @@ STATUS_LABELS = {
     "egresado": "Egresado",
 }
 RECOGNITION_LABELS = {"eq": "equivalencia", "rev": "revalidación", "conv": "convalidación"}
-_STATUS_CHANGE = re.compile(r"status: (?:StudentStatus\.)?(\w+) -> (?:StudentStatus\.)?(\w+)")
 _CORRECTION = re.compile(r"^(\S+): (\S+) -> (\S+)(?: — (.*))?$")
 
 
@@ -96,19 +96,14 @@ async def student_history(session: AsyncSession, student: Student) -> dict:
         counts[ge_id][status.value] += 1
         codes[ge_id].append(code)
 
-    audits = (
-        await session.exec(
-            select(AuditLog).where(AuditLog.entity == "student", AuditLog.entity_id == str(sid))
-            .order_by(AuditLog.created_at)  # type: ignore[arg-type]
-        )
-    ).all()
-    status_changes = []
-    for a in audits:
-        m = _STATUS_CHANGE.search(a.detail or "")
-        if a.action == "student.updated" and m and m.group(1) != m.group(2):
-            motivo = (a.detail or "").split(" — motivo: ", 1)
-            status_changes.append((a.created_at, m.group(1), m.group(2), a.actor,
-                                   motivo[1].strip() if len(motivo) == 2 else ""))
+    status_changes = [
+        (c.changed_at, c.from_status, c.to_status, c.changed_by,
+         " · ".join(p for p in (c.detail, c.reason) if p))
+        for c in (await session.exec(
+            select(StudentStatusChange).where(StudentStatusChange.student_id == sid)
+            .order_by(StudentStatusChange.changed_at)  # type: ignore[arg-type]
+        )).all()
+    ]
 
     events: list[dict] = []
 

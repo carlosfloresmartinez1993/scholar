@@ -14,7 +14,6 @@ Excel share the same columns:
 Filters by plantel, nivel, carrera, cuatrimestre and grupo apply to the group of
 each row. Recognition groups (internal) and «materia en otro grupo» never count.
 """
-import re
 import uuid
 from datetime import date, datetime, time, timedelta
 
@@ -23,7 +22,6 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models import (
-    AuditLog,
     Campus,
     Group,
     GroupEnrollment,
@@ -33,6 +31,7 @@ from app.models import (
     Program,
     Rvoe,
     Student,
+    StudentStatusChange,
     Term,
 )
 from app.services.academics import internal_group_clause
@@ -46,7 +45,6 @@ STATUS_LABELS = {
     "egresado": "Egresado",
 }
 SEX_LABELS = {"F": "Mujer", "M": "Hombre"}
-_TO_LEAVE = re.compile(r"status: (?:StudentStatus\.)?(\w+) -> (?:StudentStatus\.)?(baja_\w+)")
 
 
 def _value(v) -> str:
@@ -219,26 +217,18 @@ async def matricula_report(
         return sorted(rows, key=lambda r: r["full_name"])
 
     if view == "bajas":
-        query = select(AuditLog).where(
-            AuditLog.action == "student.updated",
-            AuditLog.entity == "student",
-            AuditLog.detail.contains("-> "),  # type: ignore[union-attr]
+        query = select(StudentStatusChange).where(
+            StudentStatusChange.to_status.in_(["baja_temporal", "baja_definitiva"])  # type: ignore[attr-defined]
         )
         if date_from:
-            query = query.where(AuditLog.created_at >= datetime.combine(date_from, time.min))
+            query = query.where(StudentStatusChange.changed_at >= datetime.combine(date_from, time.min))
         if date_to:
             query = query.where(
-                AuditLog.created_at < datetime.combine(date_to + timedelta(days=1), time.min)
+                StudentStatusChange.changed_at < datetime.combine(date_to + timedelta(days=1), time.min)
             )
-        leaves = []
-        for log in (await session.exec(query.order_by(AuditLog.created_at))).all():  # type: ignore[arg-type]
-            m = _TO_LEAVE.search(log.detail or "")
-            if not m or m.group(1) == m.group(2):
-                continue
-            try:
-                leaves.append((uuid.UUID(log.entity_id or ""), log, m.group(2)))
-            except ValueError:
-                continue
+        leaves = [(c.student_id, c, c.to_status) for c in (
+            await session.exec(query.order_by(StudentStatusChange.changed_at))  # type: ignore[arg-type]
+        ).all()]
         students = {
             s.id: s for s in (
                 await session.exec(
@@ -260,11 +250,10 @@ async def matricula_report(
             if not _keep(group, cat, {**filters, "campus_id": None}):
                 continue
             row = _row(student, group, cat, today)
-            parts = (log.detail or "").split(" — motivo: ", 1)
-            row["leave_date"] = log.created_at.date().isoformat()
+            row["leave_date"] = log.changed_at.date().isoformat()
             row["leave_kind"] = kind
-            row["reason"] = parts[1].strip() if len(parts) == 2 else ""
-            row["actor"] = log.actor
+            row["reason"] = log.reason
+            row["actor"] = log.changed_by
             rows.append(row)
         return sorted(rows, key=lambda r: (r["leave_date"], r["full_name"]), reverse=True)
 

@@ -6,7 +6,6 @@ Rows are dicts of ready-to-show values (numbers stay numbers so Excel can add
 them up). A row that is about a student carries ``student_id`` so the screen can
 open their ficha.
 """
-import re
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
@@ -40,6 +39,7 @@ from app.models import (
     Student,
     StudentDocument,
     StudentPlanEnrollment,
+    StudentStatusChange,
     SubjectEnrollment,
     SubjectEnrollmentStatus,
     Term,
@@ -522,36 +522,29 @@ report(ReportSpec(
 
 
 async def _reingresos(session, scope, q: ReportQuery) -> ReportResult:
-    logs = (await session.exec(
-        select(AuditLog).where(AuditLog.action == "student.updated", AuditLog.entity == "student",
-                               AuditLog.detail.contains("-> activo"),  # type: ignore[union-attr]
-                               *_in_range(AuditLog.created_at, q))
-        .order_by(AuditLog.created_at.desc())  # type: ignore[attr-defined]
+    changes = (await session.exec(
+        select(StudentStatusChange).where(
+            StudentStatusChange.to_status == "activo",
+            StudentStatusChange.from_status.in_(["baja_temporal", "baja_definitiva"]),  # type: ignore[attr-defined]
+            *_in_range(StudentStatusChange.changed_at, q))
+        .order_by(StudentStatusChange.changed_at.desc())  # type: ignore[attr-defined]
     )).all()
-    pattern = re.compile(r"status: (?:StudentStatus\.)?(baja_\w+) -> (?:StudentStatus\.)?activo")
-    found = []
-    for log in logs:
-        m = pattern.search(log.detail or "")
-        if m:
-            try:
-                found.append((uuid.UUID(log.entity_id or ""), log, m.group(1)))
-            except ValueError:
-                pass
-    if not found:
+    if not changes:
         return ReportResult([])
     students = {s.id: s for s in (await session.exec(
-        select(Student).where(Student.id.in_({sid for sid, *_ in found})))).all()}  # type: ignore[attr-defined]
+        select(Student).where(Student.id.in_({c.student_id for c in changes})))).all()}  # type: ignore[attr-defined]
     cat = await _Catalog().load(session)
     last = await _last_groups(session, list(students))
     rows = []
-    for sid, log, before in found:
-        s = students.get(sid)
+    for c in changes:
+        s = students.get(c.student_id)
         if s is None or not _scoped(scope, s.campus_id):
             continue
-        parts = (log.detail or "").split(" — motivo: ", 1)
-        rows.append({**_student(s), **_where(last.get(sid, (None, None))[1], cat),
-                     "date": _fmt_date(log.created_at), "from": STATUS_LABELS.get(before, before),
-                     "detail": parts[1].strip() if len(parts) == 2 else "", "actor": log.actor})
+        detail = " · ".join(p for p in (c.detail, c.reason) if p)
+        rows.append({**_student(s), **_where(last.get(s.id, (None, None))[1], cat),
+                     "date": _fmt_date(c.changed_at),
+                     "from": STATUS_LABELS.get(c.from_status, c.from_status),
+                     "detail": detail, "actor": c.changed_by})
     return ReportResult(rows)
 
 

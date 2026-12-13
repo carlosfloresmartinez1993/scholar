@@ -75,6 +75,7 @@ from app.models import (
 from app.services import audit, calendar, treasury
 from app.services.academics import current_group, internal_group_clause, require_operable_rvoe
 from app.services.email import send_email
+from app.services.student_status import record_status_change
 from app.services.enrollment import (
     ensure_control_number_free,
     add_subjects_core,
@@ -224,6 +225,9 @@ async def update_student(
             session, student.institution_id, changes["control_number"], except_id=student.id
         )
     old = {k: str(getattr(student, k)) for k in changes}
+    if changes.get("status") is not None:
+        await record_status_change(session, student, student.status, changes["status"],
+                                   actor=current_user.email, detail="Cambio de estatus en la ficha")
     for k, v in changes.items():
         setattr(student, k, v)
     session.add(student)
