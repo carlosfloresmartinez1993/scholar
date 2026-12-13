@@ -28,7 +28,7 @@ function ReportesCatalog() {
         <div>
           <h1 className="text-2xl font-bold">Reportes</h1>
           <p className="text-sm text-muted-foreground">
-            Elige un reporte. Todos se filtran y se descargan en Excel o PDF.
+            Elige un reporte para abrirlo, filtrarlo y descargarlo.
           </p>
         </div>
         <div className="relative w-full max-w-sm">

@@ -27,14 +27,12 @@ import {
   ShieldCheck,
   Presentation,
   Settings,
-  Search,
   User,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CommandPalette } from "@/components/command-palette";
-import { can, firstAllowedPath, isTeacher, permissionFor, readOnlyHere } from "@/lib/teacher";
+import { can, firstAllowedPath, permissionFor, readOnlyHere } from "@/lib/teacher";
 import { UserAvatar } from "@/components/user-photo";
 import { api } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
@@ -168,7 +166,6 @@ function AppShell() {
       return false; // private mode / storage unavailable
     }
   });
-  const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => {
     try {
       localStorage.setItem("sidebar-collapsed", collapsed ? "1" : "0");
@@ -177,7 +174,6 @@ function AppShell() {
     }
   }, [collapsed]);
 
-  const teacher = isTeacher(me);
   // the menu shows the screens the user's role may open; a section with none, hides
   const groups = [...NAV_GROUPS, NAV_ADMIN]
     .map((g) => ({ ...g, items: g.items.filter((i) => can(me, i.perm)) }))
@@ -311,7 +307,7 @@ function AppShell() {
             collapsed ? "pl-16" : "pl-60",
           )}
         >
-          <Header onSearch={teacher ? undefined : () => setPaletteOpen(true)} />
+          <Header />
           <main className="flex-1 p-6">
             {readOnlyHere(me, location.pathname) && (
               <div className="mb-4 rounded-md border border-sky-300 bg-sky-50 px-4 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
@@ -322,28 +318,14 @@ function AppShell() {
             <Outlet />
           </main>
         </div>
-        {!teacher && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
       </div>
     </CampusProvider>
   );
 }
 
-function Header({ onSearch }: { onSearch?: () => void }) {
+function Header() {
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background/95 px-6 backdrop-blur">
-      {!onSearch ? <span /> : <button
-        type="button"
-        onClick={onSearch}
-        className="flex h-9 w-64 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted sm:w-80"
-        aria-label="Buscar (⌘K)"
-      >
-        <Search className="size-4 shrink-0" />
-        <span className="flex-1 truncate text-left">Buscar…</span>
-        <kbd className="rounded-sm border bg-background px-1.5 py-0.5 font-sans text-[10px] font-semibold text-muted-foreground">
-          ⌘K
-        </kbd>
-      </button>}
-
+    <header className="sticky top-0 z-10 flex h-16 items-center justify-end gap-4 border-b bg-background/95 px-6 backdrop-blur">
       <div className="flex items-center gap-4">
         <CampusSwitcher />
         <HeaderClock />
