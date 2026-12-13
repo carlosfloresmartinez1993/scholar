@@ -422,6 +422,8 @@ class GroupBase(SQLModel):
     code: str = Field(max_length=32)  # e.g. "LD-3A"
     period_number: int = Field(default=1, ge=1, le=20)
     is_active: bool = True
+    # cupo: how many students fit; empty = no limit. Enrolling past it asks to confirm.
+    capacity: int | None = Field(default=None, ge=1, le=1000)
 
 
 class Group(GroupBase, table=True):
@@ -455,6 +457,7 @@ class GroupCreate(GroupBase):
 
 class GroupUpdate(SQLModel):
     code: str | None = Field(default=None, min_length=1, max_length=32)
+    capacity: int | None = Field(default=None, ge=1, le=1000)
     period_number: int | None = Field(default=None, ge=1, le=20)
     is_active: bool | None = None
     calendar_group_id: uuid.UUID | None = None

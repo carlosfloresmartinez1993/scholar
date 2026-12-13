@@ -22,6 +22,7 @@ import {
   getCalendarGroups,
   linkGroupToCalendar,
   promoteCycle,
+  withCapacityConfirm,
 } from "@/api/client";
 import { Paginator, usePaged } from "@/components/paginator";
 import { useLevelLabel } from "@/lib/levels";
@@ -37,7 +38,6 @@ import type {
   Program,
   PromoteCycleResult,
   Rvoe,
-  Student,
   Term,
   UserPublic,
 } from "@/api/types";
@@ -52,6 +52,7 @@ import {
   type GroupStudentSubjects,
 } from "@/components/enrollment-change-dialogs";
 import { SearchableSelect } from "@/components/searchable-select";
+import { StudentPicker } from "@/components/student-picker";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -512,6 +513,7 @@ function CreateGroupDialog({
     plan_version_id: "",
     promotes_from_group_id: NONE,
     campus_id: "",
+    capacity: "",
   });
 
   // a group belongs to one plantel: it is chosen first (the header's by default)
@@ -561,6 +563,7 @@ function CreateGroupDialog({
               : form.promotes_from_group_id,
           term_id: termId,
           campus_id: campusChoice || null,
+          capacity: form.capacity.trim() ? Number(form.capacity) : null,
         }),
       }),
     onSuccess: () => {
@@ -573,6 +576,7 @@ function CreateGroupDialog({
         plan_version_id: "",
         promotes_from_group_id: NONE,
         campus_id: form.campus_id, // keep the plantel for the next group
+        capacity: form.capacity, // and the cupo
       });
     },
     onError: (e) =>
@@ -641,7 +645,7 @@ function CreateGroupDialog({
               otro plantel.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div className="grid gap-2">
               <Label htmlFor="g-code">Código</Label>
               <Input
@@ -668,6 +672,18 @@ function CreateGroupDialog({
                     promotes_from_group_id: NONE, // predecessors depend on the period
                   })
                 }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="g-capacity">Cupo (opcional)</Label>
+              <Input
+                id="g-capacity"
+                type="number"
+                min={1}
+                max={1000}
+                placeholder="Sin límite"
+                value={form.capacity}
+                onChange={(e) => setForm({ ...form, capacity: e.target.value })}
               />
             </div>
           </div>
@@ -1638,28 +1654,22 @@ function EnrollDialog({
 
   // only students of the group's campus (Servo Plantel key) and carrera: a student
   // always enters with a group, so everyone who may enroll here is already in it
-  const { data: students } = useQuery({
-    queryKey: ["students", "by-campus", group.campus_id, "carrera", group.plan_version_id],
-    queryFn: () =>
-      api<Student[]>(
-        `/students?limit=1000&campus_id=${group.campus_id}` +
-          `&carrera_of_plan_version_id=${group.plan_version_id}`,
-      ),
-    enabled: open,
-  });
 
   const enroll = useMutation({
     mutationFn: () =>
-      api(`/students/group-enrollments`, {
-        method: "POST",
-        body: JSON.stringify({
-          student_id: studentId,
-          group_id: group.id,
-          plan_subject_ids: subjectIds,
-          override_prerequisites: override,
-          waive_enrollment_fee: waiveEnrollmentFee,
+      withCapacityConfirm((allowOverCapacity) =>
+        api(`/students/group-enrollments`, {
+          method: "POST",
+          body: JSON.stringify({
+            student_id: studentId,
+            group_id: group.id,
+            plan_subject_ids: subjectIds,
+            override_prerequisites: override,
+            waive_enrollment_fee: waiveEnrollmentFee,
+            allow_over_capacity: allowOverCapacity,
+          }),
         }),
-      }),
+      ),
     onSuccess: () => {
       onDone();
       toast.success("Alumno inscrito. Verifica los cargos en su estado de cuenta");
@@ -1677,12 +1687,6 @@ function EnrollDialog({
       }
     },
   });
-
-  const studentOptions = (students ?? []).map((s) => ({
-    value: s.id,
-    label: s.full_name,
-    hint: s.enrollment_number || s.curp,
-  }));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1705,12 +1709,13 @@ function EnrollDialog({
         >
           <div className="grid gap-2">
             <Label>Alumno</Label>
-            <SearchableSelect
+            <StudentPicker
               value={studentId}
               onChange={setStudentId}
-              options={studentOptions}
-              placeholder="Buscar alumno…"
-              searchPlaceholder="Nombre, matrícula o CURP…"
+              filters={{
+                campus_id: group.campus_id,
+                carrera_of_plan_version_id: group.plan_version_id,
+              }}
             />
           </div>
           <div className="grid gap-2">

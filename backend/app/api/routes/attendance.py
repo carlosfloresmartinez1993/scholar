@@ -284,7 +284,13 @@ async def list_justifications(
         q = q.where(AbsenceJustification.student_id == student_id)
     if status:
         q = q.where(AbsenceJustification.status == status)
-    return (await session.exec(q)).all()
+    found = (await session.exec(q)).all()
+    names = dict((await session.exec(
+        select(Student.id, Student.full_name).where(
+            Student.id.in_({j.student_id for j in found}))  # type: ignore[attr-defined]
+    )).all()) if found else {}
+    return [JustificationPublic.model_validate(j, from_attributes=True).model_copy(
+        update={"student_name": names.get(j.student_id, "")}) for j in found]
 
 
 @router.post("/justifications/{justification_id}/review")

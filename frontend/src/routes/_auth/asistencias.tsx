@@ -14,7 +14,6 @@ import type {
   ClassSession,
   GradeGrid,
   Justification,
-  Student,
 } from "@/api/types";
 import {
   ATTENDANCE_STATUS_LABELS,
@@ -360,10 +359,6 @@ function JustificationsSection() {
     queryFn: () =>
       api<Justification[]>(`/attendance/justifications?status=pendiente`),
   });
-  const { data: students } = useQuery({
-    queryKey: queryKeys.students(),
-    queryFn: () => api<Student[]>("/students?limit=1000"),
-  });
 
   const [rejecting, setRejecting] = useState<Justification | null>(null);
   const [notes, setNotes] = useState("");
@@ -414,8 +409,6 @@ function JustificationsSection() {
     },
   });
 
-  const studentName = (id: string) =>
-    students?.find((s) => s.id === id)?.full_name ?? id.slice(0, 8);
 
   return (
     <section className="space-y-3">
@@ -442,7 +435,7 @@ function JustificationsSection() {
             {pending?.map((j) => (
               <TableRow key={j.id}>
                 <TableCell className="font-semibold">
-                  {studentName(j.student_id)}
+                  {j.student_name || j.student_id.slice(0, 8)}
                 </TableCell>
                 <TableCell className="max-w-64 truncate">{j.reason}</TableCell>
                 <TableCell className="whitespace-nowrap">

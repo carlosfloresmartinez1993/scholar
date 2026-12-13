@@ -478,6 +478,7 @@ async def enroll_in_group(
         plan_subject_ids=body.plan_subject_ids,
         override_prerequisites=body.override_prerequisites,
         waive_enrollment_fee=body.waive_enrollment_fee,
+        enforce_capacity=True, allow_over_capacity=body.allow_over_capacity,
     )
     await session.commit()
     await session.refresh(enrollment)
@@ -558,6 +559,7 @@ class ReturnIn(SQLModel):
     group_id: uuid.UUID | None = None  # None: they are already in a group of an open cycle
     plan_subject_ids: list[uuid.UUID] = []
     waive_enrollment_fee: bool = False
+    allow_over_capacity: bool = False
     note: str = ""
 
 
@@ -622,7 +624,8 @@ async def return_apply(
         ensure_in_scope(scope, group.campus_id)
     await apply_return(session, current_user, student, group=group,
                        plan_subject_ids=body.plan_subject_ids,
-                       waive_enrollment_fee=body.waive_enrollment_fee, note=body.note)
+                       waive_enrollment_fee=body.waive_enrollment_fee, note=body.note,
+                       allow_over_capacity=body.allow_over_capacity)
     await session.commit()
     await session.refresh(student)
     return student
@@ -842,6 +845,7 @@ async def wizard_intake(
         session, current_user, student, group,
         override_prerequisites=body.override_prerequisites,
         waive_enrollment_fee=body.waive_enrollment_fee,
+        enforce_capacity=True, allow_over_capacity=body.allow_over_capacity,
     )
     portal_message: tuple[str, dict] | None = None
     if body.enable_portal_access:
@@ -931,6 +935,7 @@ async def bulk_intake(
                     session, current_user, student, group,
                     override_prerequisites=body.override_prerequisites,
                     waive_enrollment_fee=body.waive_enrollment_fee,
+                    enforce_capacity=True, allow_over_capacity=body.allow_over_capacity,
                 )
             enrolled += 1
         except IntegrityError:

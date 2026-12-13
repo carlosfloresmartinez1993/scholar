@@ -337,6 +337,8 @@ export interface Group {
   code: string;
   period_number: number;
   is_active: boolean;
+  /** cupo; empty = no limit */
+  capacity?: number | null;
   calendar_group_id?: string | null;
   promotes_from_group_id?: string | null;
 }
@@ -375,6 +377,7 @@ export interface Student {
   campus_id: string;
   curp: string;
   control_number?: string | null; // número de control (distinto de la matrícula)
+  generation_term_id?: string | null; // generación: ciclo de su primera inscripción
   full_name: string;
   email: string;
   phone: string;
@@ -831,6 +834,7 @@ export interface AttendanceReportRow {
 export interface Justification {
   id: string;
   student_id: string;
+  student_name?: string;
   reason: string;
   date_from: string;
   date_to: string;

@@ -111,6 +111,7 @@ class JustificationReviewIn(SQLModel):
 class JustificationPublic(JustificationBase):
     id: uuid.UUID
     student_id: uuid.UUID
+    student_name: str = ""
     evidence_filename: str
     status: JustificationStatus
     review_notes: str

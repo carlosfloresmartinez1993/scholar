@@ -5,7 +5,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, ClipboardList, Plus, Trash2 } from "lucide-react";
-import { api, ApiError, bulkIntake, parseRoster } from "@/api/client";
+import { api, ApiError, bulkIntake, parseRoster, withCapacityConfirm } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
 import type {
   BulkIntakeResult,
@@ -370,10 +370,12 @@ function EnrollmentWizard() {
             })),
         },
       };
-      const result = await api<WizardIntakeResult>("/students/intake", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      const result = await withCapacityConfirm((allowOverCapacity) =>
+        api<WizardIntakeResult>("/students/intake", {
+          method: "POST",
+          body: JSON.stringify({ ...payload, allow_over_capacity: allowOverCapacity }),
+        }),
+      );
       if (data.photo) {
         try {
           await uploadStudentPhoto(result.student.id, data.photo);
@@ -1151,6 +1153,7 @@ function BulkTab() {
   const [groupId, setGroupId] = useState<string | null>(null);
   const group = groups?.find((g) => g.id === groupId) ?? null;
   const [waiveEnrollmentFee, setWaiveEnrollmentFee] = useState(false);
+  const [overCapacity, setOverCapacity] = useState(false);
   const [override, setOverride] = useState(false);
 
   return (
@@ -1201,6 +1204,13 @@ function BulkTab() {
           />
           Omitir seriación
         </label>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <Checkbox
+            checked={overCapacity}
+            onCheckedChange={(v) => setOverCapacity(v === true)}
+          />
+          Inscribir aunque se pase el cupo del grupo
+        </label>
       </div>
 
       {!group ? (
@@ -1215,6 +1225,7 @@ function BulkTab() {
           options={{
             waive_enrollment_fee: waiveEnrollmentFee,
             override_prerequisites: override,
+            allow_over_capacity: overCapacity,
           }}
         />
       )}
@@ -1225,6 +1236,7 @@ function BulkTab() {
 type SharedOptions = {
   waive_enrollment_fee: boolean;
   override_prerequisites: boolean;
+  allow_over_capacity: boolean;
 };
 
 function BulkIntake({

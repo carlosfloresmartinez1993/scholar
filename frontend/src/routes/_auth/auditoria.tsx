@@ -8,14 +8,14 @@ import { X } from "lucide-react";
 import { api, apiPage } from "@/api/client";
 import { Paginator, usePageState } from "@/components/paginator";
 import { queryKeys } from "@/api/query-keys";
-import type { AuditEntry, Student } from "@/api/types";
+import type { AuditEntry } from "@/api/types";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SearchableSelect } from "@/components/searchable-select";
+import { StudentPicker } from "@/components/student-picker";
 import {
   Select,
   SelectContent,
@@ -125,10 +125,6 @@ function AuditoriaPage() {
     queryKey: [...queryKeys.audit, "filters"],
     queryFn: () => api<AuditFilters>("/audit/filters"),
   });
-  const { data: students } = useQuery({
-    queryKey: ["students", "audit-picker"],
-    queryFn: () => api<Student[]>("/students?limit=1000"),
-  });
 
   const filterKey = [studentId, actor, category, dateFrom, dateTo, text.trim()];
   const { page, pageSize, setPage, setPageSize } = usePageState(filterKey);
@@ -168,16 +164,11 @@ function AuditoriaPage() {
       <div className="grid gap-3 rounded-md border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="grid gap-1">
           <Label>Alumno</Label>
-          <SearchableSelect
+          <StudentPicker
             value={studentId}
             onChange={setStudentId}
-            options={(students ?? []).map((s) => ({
-              value: s.id,
-              label: s.full_name,
-              hint: s.enrollment_number || s.curp,
-            }))}
             placeholder="Todos los alumnos"
-            searchPlaceholder="Nombre, matrícula o CURP…"
+            clearable
           />
         </div>
         <div className="grid gap-1">

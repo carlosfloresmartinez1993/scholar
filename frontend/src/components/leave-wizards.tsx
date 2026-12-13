@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, Check } from "lucide-react";
-import { api, ApiError } from "@/api/client";
+import { api, ApiError, withCapacityConfirm } from "@/api/client";
 import type { Student } from "@/api/types";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -318,19 +318,22 @@ export function ReturnWizard({
 
   const apply = useMutation({
     mutationFn: () =>
-      api<Student>(`/students/${student.id}/reingreso`, {
-        method: "POST",
-        body: JSON.stringify(
-          groupId === OWN_GROUP
-            ? { note }
-            : {
-                group_id: groupId,
-                plan_subject_ids: subjectIds,
-                waive_enrollment_fee: waiveFee,
-                note,
-              },
-        ),
-      }),
+      withCapacityConfirm((allowOverCapacity) =>
+        api<Student>(`/students/${student.id}/reingreso`, {
+          method: "POST",
+          body: JSON.stringify(
+            groupId === OWN_GROUP
+              ? { note }
+              : {
+                  group_id: groupId,
+                  plan_subject_ids: subjectIds,
+                  waive_enrollment_fee: waiveFee,
+                  allow_over_capacity: allowOverCapacity,
+                  note,
+                },
+          ),
+        }),
+      ),
     onSuccess: () => {
       refreshStudent(queryClient);
       toast.success(

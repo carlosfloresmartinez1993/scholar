@@ -48,6 +48,24 @@ export class ApiError extends Error {
   }
 }
 
+/** The group is full (cupo): the server asks to confirm before going over. */
+export function isFullGroup(e: unknown): e is ApiError {
+  return e instanceof ApiError && e.status === 409 && e.message.includes("está lleno");
+}
+
+/** Runs an inscripción; when the group is full, asks to confirm and repeats it
+ * allowing to go over the cupo. Not confirming leaves the error as it was. */
+export async function withCapacityConfirm<T>(
+  enroll: (allowOverCapacity: boolean) => Promise<T>,
+): Promise<T> {
+  try {
+    return await enroll(false);
+  } catch (e) {
+    if (isFullGroup(e) && window.confirm(e.message)) return enroll(true);
+    throw e;
+  }
+}
+
 async function parseError(res: Response): Promise<ApiError> {
   // the server's own text is in Spanish; when there is none (a server failure, a
   // proxy page) say it in Spanish instead of the browser's English status text
@@ -255,6 +273,7 @@ export const bulkIntake = (body: {
   rows: BulkIntakeRow[];
   override_prerequisites?: boolean;
   waive_enrollment_fee?: boolean;
+  allow_over_capacity?: boolean;
 }) =>
   api<BulkIntakeResult>("/students/bulk-intake", {
     method: "POST",

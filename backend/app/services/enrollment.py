@@ -6,7 +6,7 @@ import re
 
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models import (
@@ -250,6 +250,26 @@ async def _create_with_matricula(
     return student
 
 
+FULL_GROUP = "está lleno"
+
+
+def full_group_message(group: Group, taken: int) -> str:
+    return (f"El grupo {group.code} {FULL_GROUP}: {taken} de {group.capacity} lugares. "
+            "Confirma si quieres inscribirlo de todos modos.")
+
+
+async def group_occupancy(session: AsyncSession, group_id) -> int:
+    """Students taking up a place: active, in the group as their own (not only some
+    materias)."""
+    return (await session.exec(
+        select(func.count()).select_from(GroupEnrollment).where(
+            GroupEnrollment.group_id == group_id,
+            GroupEnrollment.status == GroupEnrollmentStatus.activa,
+            GroupEnrollment.subjects_only == False,  # noqa: E712
+        )
+    )).one()
+
+
 async def enroll_student_core(
     session: AsyncSession,
     current_user,
@@ -259,6 +279,8 @@ async def enroll_student_core(
     plan_subject_ids: list | None = None,
     override_prerequisites: bool = False,
     waive_enrollment_fee: bool = False,
+    enforce_capacity: bool = False,
+    allow_over_capacity: bool = False,
 ) -> GroupEnrollment:
     """Enroll a student into a group in one act: plan enrollment (auto), subjects,
     seriación (RF-C07), inscripción/reinscripción, and auto-billing (RF-T02).
@@ -290,6 +312,18 @@ async def enroll_student_core(
     ).first()
     if dup:
         raise HTTPException(status_code=409, detail="El alumno ya está inscrito en ese grupo")
+    # cupo: a person enrolling is stopped at a full group and may confirm to go over;
+    # automatic moves (promoción, cambio de RVOE) never are
+    if enforce_capacity and group.capacity:
+        taken = await group_occupancy(session, group.id)
+        if taken >= group.capacity:
+            if not allow_over_capacity:
+                raise HTTPException(status_code=409, detail=full_group_message(group, taken))
+            audit.record(
+                session, actor=current_user.email, action="group.over_capacity",
+                entity="group", entity_id=str(group.id),
+                detail=f"{student.full_name}: inscrito con el grupo lleno ({taken} de {group.capacity})",
+            )
 
     group_subjects = (
         await session.exec(select(GroupSubject).where(GroupSubject.group_id == group.id))
@@ -332,6 +366,9 @@ async def enroll_student_core(
         )
     ).first()
     kind = GroupEnrollmentKind.reinscripcion if previous else GroupEnrollmentKind.inscripcion
+    if student.generation_term_id is None:
+        student.generation_term_id = group.term_id  # su generación: el ciclo en que entró
+        session.add(student)
 
     enrollment = GroupEnrollment(
         student_id=student.id, group_id=group.id,

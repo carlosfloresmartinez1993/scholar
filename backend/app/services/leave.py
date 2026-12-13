@@ -235,6 +235,7 @@ async def return_proposal(session: AsyncSession, student: Student) -> dict:
 async def apply_return(
     session: AsyncSession, current_user, student: Student, *, group: Group | None,
     plan_subject_ids: list, waive_enrollment_fee: bool, note: str,
+    allow_over_capacity: bool = False,
 ) -> GroupEnrollment | None:
     """Reactivate the student and, when a group is given, enroll them there — one act.
     Without a group they must already be in a group of an open cycle (alumno siempre
@@ -249,6 +250,7 @@ async def apply_return(
         enrollment = await enroll_student_core(
             session, current_user, student, group,
             plan_subject_ids=plan_subject_ids, waive_enrollment_fee=waive_enrollment_fee,
+            enforce_capacity=True, allow_over_capacity=allow_over_capacity,
         )
         where = f"reingreso al grupo {group.code}"
         proposal_group = None

@@ -6,8 +6,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, ApiError } from "@/api/client";
-import type { Group, GroupSubject, Student, StudentKardexRow } from "@/api/types";
-import { SearchableSelect } from "@/components/searchable-select";
+import type { Group, GroupSubject, StudentKardexRow } from "@/api/types";
+import { StudentPicker } from "@/components/student-picker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -157,15 +157,6 @@ export function OtherGroupStudentDialog({
   const [studentId, setStudentId] = useState("");
   const [subjectIds, setSubjectIds] = useState<string[]>([]);
   // same carrera and plantel as the group: the plan's RVOE is what they study
-  const { data: students } = useQuery({
-    queryKey: ["students", "by-campus", group.campus_id, "carrera", group.plan_version_id],
-    queryFn: () =>
-      api<Student[]>(
-        `/students?limit=1000&campus_id=${group.campus_id}` +
-          `&carrera_of_plan_version_id=${group.plan_version_id}`,
-      ),
-    enabled: open,
-  });
   const save = useMutation({
     mutationFn: () => takeInOtherGroup(studentId, group.id, subjectIds),
     onSuccess: () => {
@@ -198,16 +189,13 @@ export function OtherGroupStudentDialog({
         >
           <div className="grid gap-2">
             <Label>Alumno</Label>
-            <SearchableSelect
+            <StudentPicker
               value={studentId}
               onChange={setStudentId}
-              options={(students ?? []).map((s) => ({
-                value: s.id,
-                label: s.full_name,
-                hint: s.enrollment_number || s.curp,
-              }))}
-              placeholder="Buscar alumno…"
-              searchPlaceholder="Nombre, matrícula o CURP…"
+              filters={{
+                campus_id: group.campus_id,
+                carrera_of_plan_version_id: group.plan_version_id,
+              }}
             />
           </div>
           <div className="grid gap-2">

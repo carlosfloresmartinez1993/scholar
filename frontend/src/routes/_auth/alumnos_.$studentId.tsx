@@ -284,6 +284,11 @@ function DatosTab({ student }: { student: Student }) {
     queryKey: queryKeys.campuses,
     queryFn: () => api<Campus[]>("/catalog/campuses"),
   });
+  const { data: terms } = useQuery({
+    queryKey: ["terms"],
+    queryFn: () => api<Term[]>("/catalog/terms"),
+  });
+  const sortedTerms = [...(terms ?? [])].sort((a, b) => b.start_date.localeCompare(a.start_date));
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     full_name: student.full_name,
@@ -292,13 +297,18 @@ function DatosTab({ student }: { student: Student }) {
     control_number: student.control_number ?? "",
     status: student.status as StudentStatus,
     campus_id: student.campus_id,
+    generation_term_id: student.generation_term_id ?? "",
   });
 
   const save = useMutation({
     mutationFn: () =>
       api<Student>(`/students/${student.id}`, {
         method: "PATCH",
-        body: JSON.stringify(form),
+        // the generación is only sent once chosen (empty means «not saved yet»)
+        body: JSON.stringify({
+          ...form,
+          generation_term_id: form.generation_term_id || undefined,
+        }),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.student(student.id) });
@@ -335,6 +345,7 @@ function DatosTab({ student }: { student: Student }) {
                 control_number: student.control_number ?? "",
                 status: student.status,
                 campus_id: student.campus_id,
+                generation_term_id: student.generation_term_id ?? "",
               });
               setOpen(true);
             }}
@@ -351,6 +362,13 @@ function DatosTab({ student }: { student: Student }) {
         <DetailRow
           label="Tipo de ingreso"
           value={ADMISSION_TYPE_LABELS[student.admission_type]}
+        />
+        <DetailRow
+          label="Generación"
+          value={
+            terms?.find((t) => t.id === student.generation_term_id)?.name ??
+            (student.generation_term_id ? "…" : "Sin registrar")
+          }
         />
         <DetailRow
           label="Registrado"
@@ -412,6 +430,24 @@ function DatosTab({ student }: { student: Student }) {
                     }
                   />
                 </div>
+              </div>
+              <div className="grid gap-2">
+                <Label>Generación (ciclo en que entró)</Label>
+                <Select
+                  value={form.generation_term_id}
+                  onValueChange={(v) => setForm({ ...form, generation_term_id: v })}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Sin registrar" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sortedTerms.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="grid gap-2">
                 <Label>Plantel</Label>

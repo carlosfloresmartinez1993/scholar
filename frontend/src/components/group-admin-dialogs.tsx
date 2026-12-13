@@ -79,11 +79,17 @@ function EditGroupDialog({ group, onClose }: { group: Group; onClose: () => void
   const [code, setCode] = useState(group.code);
   const [period, setPeriod] = useState(String(group.period_number));
   const [active, setActive] = useState(group.is_active);
+  const [capacity, setCapacity] = useState(group.capacity ? String(group.capacity) : "");
   const save = useMutation({
     mutationFn: () =>
       api<Group>(`/catalog/groups/${group.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ code: code.trim(), period_number: Number(period), is_active: active }),
+        body: JSON.stringify({
+          code: code.trim(),
+          period_number: Number(period),
+          is_active: active,
+          capacity: capacity.trim() ? Number(capacity) : null,
+        }),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["groups"] });
@@ -111,7 +117,7 @@ function EditGroupDialog({ group, onClose }: { group: Group; onClose: () => void
             save.mutate();
           }}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="grid gap-2">
               <Label htmlFor="eg-code">Código</Label>
               <Input
@@ -132,6 +138,18 @@ function EditGroupDialog({ group, onClose }: { group: Group; onClose: () => void
                 required
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="eg-capacity">Cupo (opcional)</Label>
+              <Input
+                id="eg-capacity"
+                type="number"
+                min={1}
+                max={1000}
+                placeholder="Sin límite"
+                value={capacity}
+                onChange={(e) => setCapacity(e.target.value)}
               />
             </div>
           </div>

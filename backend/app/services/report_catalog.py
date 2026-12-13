@@ -597,22 +597,32 @@ report(ReportSpec(
 ))
 
 
-async def _plans_with_start(session, students: list[uuid.UUID]):
-    """student -> (program name, generación = ciclo de ingreso) of their first plan."""
+async def _plans_with_start(session, students: list[Student]):
+    """student -> (program of their first plan, generación, its start date). The
+    generación is the one saved on the student; lacking it, the ciclo their first
+    plan started."""
     out: dict = {}
     if not students:
         return out
+    generations = {s.id: s.generation_term_id for s in students if s.generation_term_id}
+    terms = {t.id: t for t in (await session.exec(
+        select(Term).where(Term.id.in_(set(generations.values()))))).all()} if generations else {}  # type: ignore[attr-defined]
+    ids = [s.id for s in students]
     rows = (await session.exec(
         select(StudentPlanEnrollment, Program, Term)
         .join(PlanVersion, PlanVersion.id == StudentPlanEnrollment.plan_version_id)
         .join(Rvoe, Rvoe.id == PlanVersion.rvoe_id)
         .join(Program, Program.id == Rvoe.program_id)
         .join(Term, Term.id == StudentPlanEnrollment.start_term_id)
-        .where(StudentPlanEnrollment.student_id.in_(students))  # type: ignore[attr-defined]
+        .where(StudentPlanEnrollment.student_id.in_(ids))  # type: ignore[attr-defined]
         .order_by(Term.start_date)
     )).all()
     for pe, program, term in rows:
-        out.setdefault(pe.student_id, (program.name, term.name, term.start_date))
+        if pe.student_id in out:
+            continue
+        own = terms.get(generations.get(pe.student_id))
+        start = own or term
+        out[pe.student_id] = (program.name, start.name, start.start_date)
     return out
 
 
@@ -621,7 +631,7 @@ async def _egresados(session, scope, q: ReportQuery) -> ReportResult:
     if scope is not None:
         query = query.where(Student.campus_id.in_(scope))  # type: ignore[attr-defined]
     students = (await session.exec(query)).all()
-    plans = await _plans_with_start(session, [s.id for s in students])
+    plans = await _plans_with_start(session, students)
     cat = await _Catalog().load(session)
     rows = []
     for s in students:
@@ -648,7 +658,7 @@ async def _desercion(session, scope, q: ReportQuery) -> ReportResult:
     if scope is not None:
         query = query.where(Student.campus_id.in_(scope))  # type: ignore[attr-defined]
     students = (await session.exec(query)).all()
-    plans = await _plans_with_start(session, [s.id for s in students])
+    plans = await _plans_with_start(session, students)
     agg: dict = {}
     for s in students:
         if s.id not in plans:
@@ -937,7 +947,11 @@ async def _ocupacion(session, scope, q: ReportQuery) -> ReportResult:
             no_teacher[g.id] += 1
     rows = []
     for g in groups:
-        rows.append({**_where(g, cat), "active": counts[g.id]["activa"],
+        active = counts[g.id]["activa"]
+        rows.append({**_where(g, cat), "active": active, "capacity": g.capacity or "",
+                     "occupancy": round(100 * active / g.capacity, 1) if g.capacity else "",
+                     "full": ("Lleno" if g.capacity and active >= g.capacity else
+                              "Con lugar" if g.capacity else "Sin cupo definido"),
                      "women": sexes[g.id]["F"], "men": sexes[g.id]["M"],
                      "left": counts[g.id]["baja"], "subjects": total_subjects[g.id],
                      "no_teacher": no_teacher[g.id]})
@@ -949,6 +963,9 @@ report(ReportSpec(
     "ocupacion", "Alumnos por grupo",
     [C_PROGRAM, C_PERIOD, C_GROUP, C_CAMPUS,
      Column("active", "Inscritos", 9, align="C", pdf_width=8, fmt="number"),
+     Column("capacity", "Cupo", 7, align="C", pdf_width=7, fmt="number"),
+     Column("occupancy", "Ocupación", 9, align="C", pdf_width=8, pdf_label="% ocup.", fmt="pct"),
+     Column("full", "¿Hay lugar?", 14, pdf_width=13, filter=True),
      Column("women", "Mujeres", 8, align="C", pdf_width=8, fmt="number"),
      Column("men", "Hombres", 8, align="C", pdf_width=8, fmt="number"),
      Column("left", "Salieron del grupo", 10, align="C", pdf_width=9, pdf_label="Salieron",

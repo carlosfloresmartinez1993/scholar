@@ -54,6 +54,8 @@ class StudentBase(SQLModel):
     birth_country: str | None = Field(default=None, max_length=64)
     birth_state: str | None = Field(default=None, max_length=64)
     birth_place: str | None = Field(default=None, max_length=128)
+    # generación: the ciclo of their first inscripción (set then; correctable)
+    generation_term_id: uuid.UUID | None = Field(default=None, foreign_key="terms.id")
     # Domicilio — free-text capture (ponytail: no SEPOMEX catalog; staff types it)
     street: str | None = Field(default=None, max_length=128)
     ext_no: str | None = Field(default=None, max_length=16)
@@ -166,6 +168,7 @@ class StudentCreate(StudentBase):
 
 class StudentUpdate(SQLModel):
     full_name: str | None = None
+    generation_term_id: uuid.UUID | None = None
     control_number: str | None = None
     email: str | None = None
     phone: str | None = None
@@ -257,6 +260,8 @@ class BulkIntakeIn(SQLModel):
     rows: list[BulkIntakeRow] = Field(min_length=1, max_length=1000)
     override_prerequisites: bool = False
     waive_enrollment_fee: bool = False
+    # the group is full (cupo): enroll anyway, recorded in the bitácora
+    allow_over_capacity: bool = False
 
 
 class BulkIntakeError(SQLModel):
@@ -355,6 +360,8 @@ class GroupEnrollmentCreate(SQLModel):
     override_prerequisites: bool = False
     # some new students don't pay inscripción — skip the enrollment-fee charge
     waive_enrollment_fee: bool = False
+    # the group is full (cupo): enroll anyway, recorded in the bitácora
+    allow_over_capacity: bool = False
 
 
 class OtherGroupEnrollment(SQLModel):
@@ -530,6 +537,8 @@ class WizardIntakeIn(SQLModel):
     student: StudentCreate
     group_id: uuid.UUID
     waive_enrollment_fee: bool = False
+    # the group is full (cupo): enroll anyway, recorded in the bitácora
+    allow_over_capacity: bool = False
     override_prerequisites: bool = False
     # step 6 of the wizard: create the portal account + email credentials
     enable_portal_access: bool = False
