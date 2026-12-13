@@ -30,7 +30,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -40,7 +39,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-type View = "activos" | "bajas" | "inscritos" | "estatus";
+export type MatriculaView = "activos" | "bajas" | "inscritos" | "estatus";
+type View = MatriculaView;
 
 interface MatriculaRow {
   student_id: string;
@@ -69,6 +69,13 @@ interface MatriculaRow {
   actor?: string;
 }
 
+const VIEW_TITLES: Record<View, string> = {
+  activos: "Alumnos activos",
+  bajas: "Bajas de alumnos",
+  inscritos: "Inscritos por ciclo",
+  estatus: "Alumnos por estatus",
+};
+
 const VIEW_HINTS: Record<View, string> = {
   activos: "Los alumnos que están cursando, con el grupo en el que están.",
   bajas: "Cada baja temporal o definitiva registrada en las fechas que elijas, con su motivo.",
@@ -86,10 +93,9 @@ function defaultTerm(terms: Term[]): string {
   );
 }
 
-export function MatriculaReport() {
+export function MatriculaReport({ view }: { view: View }) {
   const levelLabel = useLevelLabel();
   const { campusId } = useCampus();
-  const [view, setView] = useState<View>("activos");
   const [status, setStatus] = useState<string>("baja_definitiva");
   const [range, setRange] = useState<DateRange>(() => presetRange("mes"));
   const [termChoice, setTermChoice] = useState("");
@@ -205,7 +211,7 @@ export function MatriculaReport() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Matrícula</h2>
+          <h2 className="text-xl font-bold">{VIEW_TITLES[view]}</h2>
           <p className="text-sm text-muted-foreground">{VIEW_HINTS[view]}</p>
         </div>
         <ExportButtons
@@ -215,21 +221,6 @@ export function MatriculaReport() {
           disabled={!filtered.length}
         />
       </div>
-
-      <Tabs
-        value={view}
-        onValueChange={(v) => {
-          setView(v as View);
-          resetFilters();
-        }}
-      >
-        <TabsList>
-          <TabsTrigger value="activos">Activos</TabsTrigger>
-          <TabsTrigger value="bajas">Dados de baja</TabsTrigger>
-          <TabsTrigger value="inscritos">Inscritos en un ciclo</TabsTrigger>
-          <TabsTrigger value="estatus">Por estatus</TabsTrigger>
-        </TabsList>
-      </Tabs>
 
       <Card className="rounded-md">
         <CardContent className="flex flex-wrap items-end gap-4 p-4">

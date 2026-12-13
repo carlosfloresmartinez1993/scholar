@@ -32,6 +32,7 @@ import { Route as AuthAsistenciasRouteImport } from './routes/_auth/asistencias'
 import { Route as AuthAlumnosRouteImport } from './routes/_auth/alumnos'
 import { Route as AuthTesoreriaBecasRouteImport } from './routes/_auth/tesoreria_.becas'
 import { Route as AuthTesoreriaAjustesRouteImport } from './routes/_auth/tesoreria_.ajustes'
+import { Route as AuthReportesReporteRouteImport } from './routes/_auth/reportes_.$reporte'
 import { Route as AuthAlumnosStudentIdRouteImport } from './routes/_auth/alumnos_.$studentId'
 
 const PortalRoute = PortalRouteImport.update({
@@ -148,6 +149,11 @@ const AuthTesoreriaAjustesRoute = AuthTesoreriaAjustesRouteImport.update({
   path: '/tesoreria/ajustes',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthReportesReporteRoute = AuthReportesReporteRouteImport.update({
+  id: '/reportes_/$reporte',
+  path: '/reportes/$reporte',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthAlumnosStudentIdRoute = AuthAlumnosStudentIdRouteImport.update({
   id: '/alumnos_/$studentId',
   path: '/alumnos/$studentId',
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/tesoreria': typeof AuthTesoreriaRoute
   '/usuarios': typeof AuthUsuariosRoute
   '/alumnos/$studentId': typeof AuthAlumnosStudentIdRoute
+  '/reportes/$reporte': typeof AuthReportesReporteRoute
   '/tesoreria/ajustes': typeof AuthTesoreriaAjustesRoute
   '/tesoreria/becas': typeof AuthTesoreriaBecasRoute
 }
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/usuarios': typeof AuthUsuariosRoute
   '/': typeof AuthIndexRoute
   '/alumnos/$studentId': typeof AuthAlumnosStudentIdRoute
+  '/reportes/$reporte': typeof AuthReportesReporteRoute
   '/tesoreria/ajustes': typeof AuthTesoreriaAjustesRoute
   '/tesoreria/becas': typeof AuthTesoreriaBecasRoute
 }
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/_auth/usuarios': typeof AuthUsuariosRoute
   '/_auth/': typeof AuthIndexRoute
   '/_auth/alumnos_/$studentId': typeof AuthAlumnosStudentIdRoute
+  '/_auth/reportes_/$reporte': typeof AuthReportesReporteRoute
   '/_auth/tesoreria_/ajustes': typeof AuthTesoreriaAjustesRoute
   '/_auth/tesoreria_/becas': typeof AuthTesoreriaBecasRoute
 }
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/tesoreria'
     | '/usuarios'
     | '/alumnos/$studentId'
+    | '/reportes/$reporte'
     | '/tesoreria/ajustes'
     | '/tesoreria/becas'
   fileRoutesByTo: FileRoutesByTo
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/'
     | '/alumnos/$studentId'
+    | '/reportes/$reporte'
     | '/tesoreria/ajustes'
     | '/tesoreria/becas'
   id:
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/_auth/usuarios'
     | '/_auth/'
     | '/_auth/alumnos_/$studentId'
+    | '/_auth/reportes_/$reporte'
     | '/_auth/tesoreria_/ajustes'
     | '/_auth/tesoreria_/becas'
   fileRoutesById: FileRoutesById
@@ -479,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthTesoreriaAjustesRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/reportes_/$reporte': {
+      id: '/_auth/reportes_/$reporte'
+      path: '/reportes/$reporte'
+      fullPath: '/reportes/$reporte'
+      preLoaderRoute: typeof AuthReportesReporteRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/alumnos_/$studentId': {
       id: '/_auth/alumnos_/$studentId'
       path: '/alumnos/$studentId'
@@ -509,6 +528,7 @@ interface AuthRouteChildren {
   AuthUsuariosRoute: typeof AuthUsuariosRoute
   AuthIndexRoute: typeof AuthIndexRoute
   AuthAlumnosStudentIdRoute: typeof AuthAlumnosStudentIdRoute
+  AuthReportesReporteRoute: typeof AuthReportesReporteRoute
   AuthTesoreriaAjustesRoute: typeof AuthTesoreriaAjustesRoute
   AuthTesoreriaBecasRoute: typeof AuthTesoreriaBecasRoute
 }
@@ -533,6 +553,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthUsuariosRoute: AuthUsuariosRoute,
   AuthIndexRoute: AuthIndexRoute,
   AuthAlumnosStudentIdRoute: AuthAlumnosStudentIdRoute,
+  AuthReportesReporteRoute: AuthReportesReporteRoute,
   AuthTesoreriaAjustesRoute: AuthTesoreriaAjustesRoute,
   AuthTesoreriaBecasRoute: AuthTesoreriaBecasRoute,
 }
