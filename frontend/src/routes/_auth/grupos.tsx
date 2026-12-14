@@ -9,7 +9,7 @@ import { queryKeys } from "@/api/query-keys";
 import type { Campus, Group, Term } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
-import { ImportCalendarGroupsButton } from "@/components/group-admin-dialogs";
+import { ImportCalendarGroupsButton } from "@/components/grupos/calendar-import-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";

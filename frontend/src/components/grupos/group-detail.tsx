@@ -86,11 +86,13 @@ function GroupCalendarLink({ group }: { group: Group }) {
   const linked = calendarGroups?.find(
     (cg) => cg.id === group.calendar_group_id,
   );
+  // a linked group shows where it comes from; the selector only opens to change it
+  const [changing, setChanging] = useState(false);
+  const showSelect = allowed(EDIT.grupos) && (changing || !group.calendar_group_id);
 
   return (
     <section className="flex flex-wrap items-center gap-3 rounded-md border bg-card px-4 py-3">
       <CalendarDays className="size-4 text-muted-foreground" />
-      <span className="text-sm font-semibold">Calendario</span>
       {isError ? (
         <span className="text-sm text-muted-foreground">
           Integración con el calendario no disponible
@@ -98,31 +100,47 @@ function GroupCalendarLink({ group }: { group: Group }) {
       ) : (
         <>
           {group.calendar_group_id ? (
-            <Badge variant="secondary">
-              {linked?.code ?? group.calendar_group_id}
-            </Badge>
+            <span className="text-sm">
+              Viene del calendario como{" "}
+              <Badge variant="secondary">{linked?.code ?? "…"}</Badge>
+              <span className="ml-2 text-muted-foreground">
+                (su horario se lee de allá)
+              </span>
+            </span>
           ) : (
-            <span className="text-sm text-muted-foreground">Sin vincular</span>
+            <span className="text-sm text-muted-foreground">
+              No está vinculado al calendario: vincúlalo a su grupo de allá para ver su horario.
+            </span>
           )}
-          <div className="ml-auto w-72">
-            <Select
-              value={group.calendar_group_id ?? NONE}
-              onValueChange={(v) => link.mutate(v === NONE ? null : v)}
-              disabled={link.isPending || !allowed(EDIT.grupos)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Vincular grupo del calendario" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>Sin vincular</SelectItem>
-                {calendarGroups?.map((cg) => (
-                  <SelectItem key={cg.id} value={cg.id}>
-                    {cg.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {group.calendar_group_id && !changing && allowed(EDIT.grupos) && (
+            <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setChanging(true)}>
+              Cambiar vínculo
+            </Button>
+          )}
+          {showSelect && (
+            <div className="ml-auto w-72">
+              <Select
+                value={group.calendar_group_id ?? NONE}
+                onValueChange={(v) => {
+                  link.mutate(v === NONE ? null : v);
+                  setChanging(false);
+                }}
+                disabled={link.isPending}
+              >
+                <SelectTrigger className="w-full" aria-label="Grupo del calendario">
+                  <SelectValue placeholder="Vincular grupo del calendario" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>Sin vincular</SelectItem>
+                  {calendarGroups?.map((cg) => (
+                    <SelectItem key={cg.id} value={cg.id}>
+                      {cg.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </>
       )}
     </section>

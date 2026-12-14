@@ -233,8 +233,13 @@ async def groups_preview(session: AsyncSession, term: Term) -> dict:
         )
     ).all()
     offered = await campus_map(session, [rvoe for _, rvoe, _ in plan_rows])
+    calendar_groups = await calendar.get_groups(term_id=term.calendar_term_id)
+    # names of the calendar programs not yet in scholar, to say which carrera to import
+    calendar_names: dict[str, str] = {}
+    if any(g.get("program_id") and str(g["program_id"]) not in programs for g in calendar_groups):
+        calendar_names = {str(p["id"]): p["name"] for p in await calendar.get_programs()}
     rows = []
-    for cal in sorted(await calendar.get_groups(term_id=term.calendar_term_id), key=lambda g: g["code"]):
+    for cal in sorted(calendar_groups, key=lambda g: g["code"]):
         program = programs.get(str(cal.get("program_id")))
         campus = campuses.get(str(cal.get("campus_id")))
         # a group belongs to its plantel: only plans whose RVOE is offered there
@@ -251,22 +256,34 @@ async def groups_preview(session: AsyncSession, term: Term) -> dict:
             ]
             plans.sort(key=lambda p: not p["operable"])
         existing = imported.get(str(cal["id"]))
+        # what has to be done in scholar before the group can come (the calendar never changes)
+        action = None
         if existing is not None:
             status, reason = "importado", f"Ya está en Scholar como {existing.code}"
+        elif not cal.get("program_id"):
+            status, reason = "sin_carrera", "En el calendario no tiene carrera: corrígelo allá"
         elif program is None:
             status, reason = "sin_carrera", "Su carrera no se ha importado del calendario"
+            action = "importar_carrera"
         elif campus is None:
             status, reason = "sin_plan", "Su plantel no está en Scholar: sincroniza los planteles"
+            action = "sincronizar_planteles"
         elif not plans:
             status, reason = "sin_plan", f"Su carrera no tiene RVOE con plan en {campus.name}"
+            action = "capturar_plan"
         else:
             status, reason = "nuevo", None
         rows.append({
             "calendar_group_id": cal["id"], "code": cal["code"],
-            "program": program.name if program else None,
+            "program": program.name if program else calendar_names.get(str(cal.get("program_id"))),
+            "program_id": str(program.id) if program else None,
+            "calendar_program_id": cal.get("program_id"),
             "campus": campus.name if campus else None,
+            "campus_id": str(campus.id) if campus else None,
             "suggested_period": period_from_code(cal["code"]),
-            "plans": plans, "status": status, "reason": reason,
+            "plans": plans, "status": status, "reason": reason, "action": action,
+            "group_id": str(existing.id) if existing else None,
+            "group_code": existing.code if existing else None,
         })
     return {"term_id": str(term.id), "term_name": term.name, "groups": rows}
 

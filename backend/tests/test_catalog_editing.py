@@ -105,11 +105,19 @@ async def test_import_groups_of_a_term_from_calendar(client, seed, monkeypatch, 
          "campus": "inue_presencial", "campus_id": cal_campus},
         {"id": str(uuid.uuid4()), "code": "PSI31", "program_id": cal_other, "term_id": cal_term,
          "campus": "inue_presencial", "campus_id": cal_campus},
+        # the calendar itself has no carrera for it
+        {"id": str(uuid.uuid4()), "code": "TCS1", "program_id": None, "term_id": cal_term,
+         "campus": None, "campus_id": None},
     ]
 
     async def get_groups(term_id=None, program_id=None):
         return [dict(g) for g in groups]
+
+    async def get_programs():
+        return [{"id": cal_other, "name": "PSICOLOGÍA", "rvoe": None, "campus_id": cal_campus,
+                 "level": "licenciatura"}]
     monkeypatch.setattr("app.services.calendar.get_groups", get_groups)
+    monkeypatch.setattr("app.services.calendar.get_programs", get_programs)
 
     term_id = catalog["term"]["id"]
     not_linked = await client.get(f"{API}/terms/{term_id}/calendar-groups/preview")
@@ -131,7 +139,13 @@ async def test_import_groups_of_a_term_from_calendar(client, seed, monkeypatch, 
     assert rows["DE21S"]["status"] == "nuevo" and rows["DE21S"]["suggested_period"] == 2
     assert rows["DE21S"]["plans"][0]["plan_version_id"] == catalog["plan"]["id"]
     assert rows["TCM1"]["suggested_period"] == 1
+    assert rows["DE21S"]["action"] is None and rows["DE21S"]["campus_id"] == campus_id
+    # each blocked group says what to do in scholar, and names its carrera
     assert rows["PSI31"]["status"] == "sin_carrera"
+    assert rows["PSI31"]["action"] == "importar_carrera"
+    assert rows["PSI31"]["program"] == "PSICOLOGÍA" and rows["PSI31"]["calendar_program_id"] == cal_other
+    assert rows["TCS1"]["status"] == "sin_carrera" and rows["TCS1"]["action"] is None
+    assert "calendario" in rows["TCS1"]["reason"]
 
     result = await client.post(f"{API}/terms/{term_id}/calendar-groups/import", json={"items": [
         {"calendar_group_id": rows["DE21S"]["calendar_group_id"], "plan_version_id": catalog["plan"]["id"],
@@ -151,6 +165,20 @@ async def test_import_groups_of_a_term_from_calendar(client, seed, monkeypatch, 
 
     again = {r["code"]: r for r in (await client.get(f"{API}/terms/{term_id}/calendar-groups/preview")).json()["groups"]}
     assert again["DE21S"]["status"] == "importado"
+    assert again["DE21S"]["group_id"] == created["id"] and again["DE21S"]["group_code"] == "DE21S"
+
+    # a carrera already imported but without an RVOE with plan in the plantel: capture it
+    async with session_factory() as session:
+        program = (await session.exec(select(Program).where(Program.id == uuid.UUID(catalog["program"]["id"])))).one()
+        program.calendar_program_id = uuid.UUID(cal_other)
+        other_program = Program(institution_id=program.institution_id, code="PSI", name="Psicología",
+                                level="licenciatura", calendar_program_id=uuid.UUID(cal_program))
+        session.add(other_program)
+        await session.commit()
+        other_id = str(other_program.id)
+    rows = {r["code"]: r for r in (await client.get(f"{API}/terms/{term_id}/calendar-groups/preview")).json()["groups"]}
+    assert rows["TCM1"]["status"] == "sin_plan" and rows["TCM1"]["action"] == "capturar_plan"
+    assert rows["TCM1"]["program_id"] == other_id
 
 
 async def test_new_program_visible_with_a_campus_chosen(client, seed):

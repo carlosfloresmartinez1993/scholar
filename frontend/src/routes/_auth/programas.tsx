@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
@@ -19,10 +19,14 @@ import { SubjectsSection } from "@/components/programas/subjects-section";
 
 export const Route = createFileRoute("/_auth/programas")({
   component: ProgramasPage,
+  // ?programId= opens that carrera (e.g. from «Importar del calendario» in Grupos)
+  validateSearch: (search: Record<string, unknown>): { programId?: string } =>
+    typeof search.programId === "string" ? { programId: search.programId } : {},
 });
 
 function ProgramasPage() {
-  const [programId, setProgramId] = useState<string | null>(null);
+  const { programId: linkedProgram } = Route.useSearch();
+  const [programId, setProgramId] = useState<string | null>(linkedProgram ?? null);
   const [rvoeId, setRvoeId] = useState<string | null>(null);
   const [planVersionId, setPlanVersionId] = useState<string | null>(null);
   const [wizardStep, setWizardStep] = useState<null | "rvoe" | "plan">(null);
@@ -34,6 +38,12 @@ function ProgramasPage() {
   });
 
   const program = programs?.find((p) => p.id === programId) ?? null;
+  // arriving with ?programId=, go straight to its RVOE (the list of carreras is long)
+  const detailRef = useRef<HTMLDivElement>(null);
+  const loadedLinked = !!linkedProgram && !!programs;
+  useEffect(() => {
+    if (loadedLinked) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loadedLinked]);
   const { campusId } = useCampus();
   const { data: allCampuses } = useQuery({
     queryKey: queryKeys.campuses,
@@ -166,6 +176,7 @@ function ProgramasPage() {
         </Table>
       </div>
 
+      <div ref={detailRef} className="scroll-mt-4" />
       {program && <ProgramCalendarLink program={program} />}
       {program && (
         <RvoeSection

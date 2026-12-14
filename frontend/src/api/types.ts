@@ -54,7 +54,10 @@ export interface CalendarGroupsPreview {
     calendar_group_id: string;
     code: string;
     program: string | null;
+    program_id: string | null;
+    calendar_program_id: string | null;
     campus: string | null;
+    campus_id: string | null;
     suggested_period: number | null;
     plans: {
       plan_version_id: string;
@@ -65,6 +68,10 @@ export interface CalendarGroupsPreview {
     }[];
     status: "nuevo" | "importado" | "sin_carrera" | "sin_plan";
     reason: string | null;
+    // what to do in scholar so it can come; null when only the calendar can fix it
+    action: "importar_carrera" | "capturar_plan" | "sincronizar_planteles" | null;
+    group_id: string | null;
+    group_code: string | null;
   }[];
 }
 
