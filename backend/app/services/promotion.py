@@ -28,10 +28,10 @@ from app.models import (
     SubjectEnrollmentStatus,
     Term,
 )
-from app.models.common import utcnow
 from app.services import audit
 from app.services.academics import check_prerequisites, current_groups_of, settled_subjects_of
 from app.services.enrollment import enroll_student_core
+from app.core.clock import local_today
 
 
 async def promote_cycle(
@@ -47,7 +47,7 @@ async def promote_cycle(
     summary of promoted + skipped (with reasons). dry_run changes nothing. Pass
     institution_id to scope to one tenant (the interactive path always does); the
     cron leaves it None for an intentional global run."""
-    today = today or utcnow().date()
+    today = today or local_today()
     lead_days = settings.PROMOTION_LEAD_DAYS if lead_days is None else lead_days
     cutoff = today + timedelta(days=lead_days)
 

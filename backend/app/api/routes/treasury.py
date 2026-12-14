@@ -76,6 +76,7 @@ from app.services.treasury import (
     student_charges_public,
     term_billing_summary,
 )
+from app.core.clock import day_end_utc, day_start_utc, local_date, local_today
 
 router = APIRouter(prefix="/treasury", tags=["treasury"])
 
@@ -783,8 +784,8 @@ async def collection_report(
         await session.exec(
             select(Payment).where(
                 Payment.cancelled == False,  # noqa: E712
-                Payment.received_at >= date_from,
-                Payment.received_at < date_to + timedelta(days=1),
+                Payment.received_at >= day_start_utc(date_from),
+                Payment.received_at < day_end_utc(date_to),
             )
         )
     ).all()
@@ -803,7 +804,7 @@ async def collection_report(
 @router.get("/reports/aging")
 async def aging_report(session: SessionDep, _: CanTesoreriaReports) -> list[dict]:
     """Cartera vencida por antigüedad (RF-T08)."""
-    today = utcnow().date()
+    today = local_today()
     charges = (
         await session.exec(
             select(Charge, Student)
@@ -847,7 +848,7 @@ async def export_movements(
         await session.exec(
             select(Payment, Student)
             .join(Student, Student.id == Payment.student_id)
-            .where(Payment.received_at >= date_from, Payment.received_at < date_to + timedelta(days=1))
+            .where(Payment.received_at >= day_start_utc(date_from), Payment.received_at < day_end_utc(date_to))
             .order_by(Payment.received_at)
         )
     ).all()
@@ -857,7 +858,7 @@ async def export_movements(
                      "Referencia", "Cancelado", "Notas"])
     for payment, student in payments:
         writer.writerow(
-            [payment.receipt_folio, payment.received_at.isoformat(), student.enrollment_number,
+            [payment.receipt_folio, local_date(payment.received_at).isoformat(), student.enrollment_number,
              student.full_name, f"{payment.amount:.2f}", payment.method,
              payment.bank_reference, "SI" if payment.cancelled else "NO", payment.notes]
         )

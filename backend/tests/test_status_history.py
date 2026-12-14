@@ -1,9 +1,9 @@
 """Historial de estatus: every baja, reingreso and cambio de estatus is recorded with
 its date, motivo and ciclo, and the reports and the Historia read it from there."""
 import importlib.util
-from datetime import date
 from pathlib import Path
 
+from app.core.clock import local_today
 from tests.test_baja_reingreso import _student_in_group
 
 API = "/api/v1"
@@ -12,7 +12,7 @@ API = "/api/v1"
 async def test_baja_reingreso_and_egreso_are_recorded(client, seed):
     catalog, student = await _student_in_group(client, seed)
     sid = student["id"]
-    today = date.today().isoformat()
+    today = local_today().isoformat()
 
     await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Decisión propia"})
     bajas = (await client.get(
@@ -24,7 +24,7 @@ async def test_baja_reingreso_and_egreso_are_recorded(client, seed):
     returns = (await client.get(
         f"{API}/reports/r/reingresos?date_from={today}&date_to={today}")).json()["rows"]
     assert len(returns) == 1
-    assert returns[0]["from"] == "Baja temporal"
+    assert returns[0]["from"] == "Baja"
     assert returns[0]["detail"] == "reingreso en su grupo LD-1A · Regresa a clases"
 
     # a change of estatus made by hand in the ficha is recorded too; the same estatus is not
@@ -32,7 +32,7 @@ async def test_baja_reingreso_and_egreso_are_recorded(client, seed):
     await client.patch(f"{API}/students/{sid}", json={"status": "egresado"})
     events = (await client.get(f"{API}/students/{sid}/history")).json()["events"]
     titles = [e["title"] for e in events if e["kind"] in ("baja", "estatus")]
-    assert titles == ["Baja temporal", "Activo de nuevo (antes: Baja temporal)", "Egresado"]
+    assert titles == ["Baja", "Activo de nuevo (antes: Baja)", "Egresado"]
 
 
 def test_migration_reads_the_old_bitacora_lines():

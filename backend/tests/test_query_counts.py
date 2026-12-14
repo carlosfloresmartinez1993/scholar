@@ -1,10 +1,10 @@
 """Velocidad: cada reporte y pantalla principal hace las mismas consultas a la base
 con 3 alumnos que con 8. Si una empieza a preguntar «alumno por alumno» (y con
 miles de alumnos se vuelve lenta), esta prueba lo dice."""
-from datetime import date
 
 from sqlalchemy import event
 
+from app.core.clock import local_today
 from app.services.report_catalog import REPORTS
 from tests.test_failed_report import _graded
 
@@ -49,7 +49,7 @@ async def test_queries_do_not_grow_with_students(client, seed, db_engine):
     comp = (await client.get(
         f"{API}/catalog/plan-subjects/{catalog['subject_a']['id']}/evaluation-components")).json()
     comp_id = comp[0]["id"]
-    today = date.today().isoformat()
+    today = local_today().isoformat()
     params = (f"term_id={catalog['term']['id']}&group_id={catalog['group']['id']}"
               f"&date_from=2020-01-01&date_to={today}")
     urls = [(rid, f"{API}/reports/r/{rid}?{params}") for rid in REPORTS]

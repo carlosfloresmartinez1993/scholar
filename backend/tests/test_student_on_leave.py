@@ -1,10 +1,11 @@
 """Alumno de baja (temporal o definitiva): sale como baja en la lista de asistencia y
 no se le pasa lista; el maestro ve el estatus al capturar (y puede capturar); no se
 promueve al siguiente ciclo; no puede entrar al sistema. Su historial se queda."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 from httpx import ASGITransport, AsyncClient
 
+from app.core.clock import local_today
 from app.main import app
 from tests.conftest import login
 from tests.test_academic_flow import CURP_A, CURP_B, build_catalog
@@ -68,7 +69,7 @@ async def test_a_student_de_baja_is_not_promoted(client, seed):
     # passed the cuatrimestre and then left
     await client.patch(f"{API}/students/{leaves['id']}", json={"status": "baja_definitiva"})
 
-    today = date.today()
+    today = local_today()
     term2 = (await client.post(f"{API}/catalog/terms", json={
         "name": "2027-1 ENE-ABR", "period_type": "cuatrimestral",
         "start_date": (today + timedelta(days=5)).isoformat(),

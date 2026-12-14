@@ -15,6 +15,7 @@ from app.services.failed_report import failed_report, failed_table
 from app.services.report_catalog import REPORTS, ReportQuery, ReportSpec
 from app.services.report_export import file_response, table_pdf, table_xlsx
 from app.services.roles import access_of
+from app.core.clock import local_today
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 FORMATS = ("excel", "pdf")
@@ -33,7 +34,7 @@ async def _export(session, fmt: str, title: str, subtitle: str, columns, rows, f
 
 
 def _today() -> str:
-    return date.today().strftime("%d/%m/%Y")
+    return local_today().strftime("%d/%m/%Y")
 
 
 # --- Matrícula ----------------------------------------------------------------

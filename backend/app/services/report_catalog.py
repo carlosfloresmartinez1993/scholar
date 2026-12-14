@@ -9,7 +9,7 @@ open their ficha.
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime
 from typing import Awaitable, Callable
 
 from fastapi import HTTPException
@@ -50,6 +50,7 @@ from app.services import treasury
 from app.services.academics import internal_group_clause
 from app.services.enrollment_report import STATUS_LABELS, _Catalog, _last_groups
 from app.services.report_export import Column
+from app.core.clock import day_end_utc, day_start_utc, local_date, local_today
 
 
 @dataclass
@@ -116,17 +117,17 @@ def _v(x) -> str:
 def _in_range(column, q: ReportQuery):
     conds = []
     if q.date_from:
-        conds.append(column >= datetime.combine(q.date_from, time.min))
+        conds.append(column >= day_start_utc(q.date_from))
     if q.date_to:
-        conds.append(column < datetime.combine(q.date_to + timedelta(days=1), time.min))
+        conds.append(column < day_end_utc(q.date_to))
     return conds
 
 
 def _fmt_date(d) -> str:
     if d is None:
         return ""
-    if isinstance(d, datetime):
-        d = d.date()
+    if isinstance(d, datetime):  # a record in UTC: its day in Ensenada
+        d = local_date(d)
     return d.strftime("%d/%m/%Y")
 
 
@@ -1089,7 +1090,7 @@ report(ReportSpec(
 
 
 async def _cartera(session, scope, q: ReportQuery) -> ReportResult:
-    today = date.today()
+    today = local_today()
     found = (await session.exec(
         select(Charge, Student).join(Student, Student.id == Charge.student_id)
         .where(Charge.due_date < today,

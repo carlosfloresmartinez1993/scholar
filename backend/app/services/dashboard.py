@@ -30,6 +30,7 @@ from app.models import (
     StudentStatus,
     Term,
 )
+from app.core.clock import day_start_utc, local_date, local_today
 from app.models.common import utcnow
 from app.services.academics import internal_group_clause
 from app.services.treasury import charges_paid_map
@@ -175,7 +176,8 @@ def _period_window(
     current = [midnight of (today - (days-1)), now), previous = the equal-length
     window right before it. Returns (prev_start, start, now)."""
     now = now or utcnow()
-    start = datetime.combine(now.date() - timedelta(days=days - 1), datetime.min.time())
+    # the days are Ensenada's: «today» starts at local midnight (in UTC, like the records)
+    start = day_start_utc(local_date(now) - timedelta(days=days - 1))
     return start - timedelta(days=days), start, now
 
 
@@ -203,7 +205,7 @@ async def enrollments_series(
     (buckets in Python — bounded by one window's volume; ponytail: fine at
     institution scale)."""
     _, start, _ = _period_window(days, now)
-    first_day = start.date()
+    first_day = local_date(start)
     created = (
         await session.exec(
             select(GroupEnrollment.created_at).where(
@@ -214,7 +216,7 @@ async def enrollments_series(
     ).all()
     buckets = {first_day + timedelta(days=i): 0 for i in range(days)}
     for created_at in created:
-        day = created_at.date()
+        day = local_date(created_at)
         if day in buckets:
             buckets[day] += 1
     return [{"date": day.isoformat(), "count": count} for day, count in buckets.items()]
@@ -238,7 +240,7 @@ async def recent_activity(
 async def dashboard_stats(
     session: AsyncSession, today: date | None = None, days: int = 30
 ) -> dict:
-    today = today or utcnow().date()
+    today = today or local_today()
     terms = (
         await session.exec(select(Term).order_by(Term.start_date.desc()))  # type: ignore[attr-defined]
     ).all()

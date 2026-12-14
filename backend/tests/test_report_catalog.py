@@ -1,10 +1,10 @@
 """Catálogo de reportes: every report answers on screen, in Excel and in PDF, and the
 ones with real data say the right thing."""
 import io
-from datetime import date
 
 from openpyxl import load_workbook
 
+from app.core.clock import local_today
 from app.services.report_catalog import REPORTS
 from tests.test_failed_report import _graded
 
@@ -13,7 +13,7 @@ API = "/api/v1"
 
 async def test_every_report_answers_in_every_format(client, seed):
     catalog, passer, failer = await _graded(client, seed)
-    today = date.today().isoformat()
+    today = local_today().isoformat()
     params = (f"term_id={catalog['term']['id']}&group_id={catalog['group']['id']}"
               f"&date_from=2020-01-01&date_to={today}")
     for report_id in REPORTS:

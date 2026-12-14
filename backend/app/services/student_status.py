@@ -2,13 +2,13 @@
 definitiva, reingreso, egreso) is written here, besides its line in the bitácora.
 Reports and the student's Historia read this, never the bitácora's text."""
 import uuid
-from datetime import date
 
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models import Student, StudentStatusChange, Term
 from app.services.academics import current_group
+from app.core.clock import local_today
 
 
 def status_value(status) -> str:
@@ -20,7 +20,7 @@ async def _term_now(session: AsyncSession, student_id: uuid.UUID) -> uuid.UUID |
     group = await current_group(session, student_id)
     if group is not None:
         return group.term_id
-    today = date.today()
+    today = local_today()
     term = (await session.exec(
         select(Term).where(Term.start_date <= today, Term.end_date >= today)
         .order_by(Term.start_date.desc())  # type: ignore[attr-defined]

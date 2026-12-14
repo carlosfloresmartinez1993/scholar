@@ -6,7 +6,7 @@ here is stored."""
 import re
 import uuid
 from collections import defaultdict
-from datetime import datetime, time
+from datetime import datetime
 
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -29,6 +29,7 @@ from app.models import (
     Term,
 )
 from app.services.academics import current_group, recognition_kind
+from app.core.clock import day_start_utc
 
 STATUS_LABELS = {
     "activo": "Activo",
@@ -122,7 +123,7 @@ async def student_history(session: AsyncSession, student: Student) -> dict:
 
     last_regular = None  # (term_id, period, when, plan_version_id)
     for ge, group, term, program, rvoe, plan in rows:
-        when = datetime.combine(term.start_date, time.min)
+        when = day_start_utc(term.start_date)  # UTC, like the other events
         line = _subjects_line(counts[ge.id])
         kind_code = recognition_kind(group.code)
         if kind_code:

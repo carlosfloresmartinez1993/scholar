@@ -1,7 +1,8 @@
 """Reconocer estudios previos sobre todo el plan del RVOE, el grupo real del alumno
 (el activo más alto) y lo que la promoción e inscripción deben respetar."""
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.core.clock import local_today
 from tests.conftest import login
 from tests.test_academic_flow import build_catalog
 from tests.test_student_kardex import enroll_student, kardex
@@ -127,7 +128,7 @@ async def test_retake_in_a_lower_group_is_not_the_students_group(client, seed):
 
 
 async def _term_soon(client, name="2027-1"):
-    today = date.today()
+    today = local_today()
     return (await client.post(f"{API}/catalog/terms", json={
         "name": name, "period_type": "cuatrimestral",
         "start_date": (today + timedelta(days=5)).isoformat(),

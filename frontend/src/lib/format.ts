@@ -168,10 +168,14 @@ export function formatMoney(n?: number | null): string {
   return n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 }
 
-/** ISO date "2026-01-15" -> "15 ene 2026" */
+/** ISO date "2026-01-15" -> "15 ene 2026". A timestamp from the backend
+ *  ("2026-12-14T05:30:00", naive UTC) shows the local day it happened: 13 dic. */
 export function formatDate(d?: string | null): string {
   if (!d) return "—";
-  const date = new Date(`${d.slice(0, 10)}T00:00:00`);
+  const date =
+    d.length > 10
+      ? new Date(/[Zz]|[+-]\d\d:?\d\d$/.test(d) ? d : `${d}Z`)
+      : new Date(`${d}T00:00:00`);
   return date.toLocaleDateString("es-MX", {
     day: "numeric",
     month: "short",
@@ -191,6 +195,13 @@ export function formatDateTime(d?: string | null): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+/** The local day (YYYY-MM-DD) of a backend timestamp (naive UTC). */
+export function localDayISO(d: string): string {
+  if (d.length <= 10) return d;
+  const iso = /[Zz]|[+-]\d\d:?\d\d$/.test(d) ? d : `${d}Z`;
+  return new Date(iso).toLocaleDateString("sv-SE");
 }
 
 /** Today's date as YYYY-MM-DD (local time). */

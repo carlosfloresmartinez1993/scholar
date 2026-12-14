@@ -1,7 +1,8 @@
 """Cycle promotion (Phase 8): only students who PASSED advance into their linked
 next-term group and get auto-billed reinscripción. Idempotent, dry-run safe."""
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.core.clock import local_today
 from tests.conftest import login
 from tests.test_academic_flow import CURP_A, CURP_B, build_catalog
 from tests.test_auto_billing import _charges, _tabulador
@@ -39,7 +40,7 @@ async def test_promote_only_passing_students(client, seed):
     await enroll_and_grade(failer, 4)  # → reprobada
 
     # next-term target group, starting within the lead window, linked to group1
-    today = date.today()
+    today = local_today()
     term2 = (await client.post("/api/v1/catalog/terms", json={
         "name": "2027-1 ENE-ABR", "period_type": "cuatrimestral",
         "start_date": (today + timedelta(days=5)).isoformat(),
@@ -85,7 +86,7 @@ async def test_promotion_needs_the_group_link(client, seed):
     await client.post("/api/v1/students/group-enrollments", json={
         "student_id": student["id"], "group_id": catalog["group"]["id"]})
 
-    today = date.today()
+    today = local_today()
     term2 = (await client.post("/api/v1/catalog/terms", json={
         "name": "2027-1", "period_type": "cuatrimestral",
         "start_date": (today + timedelta(days=5)).isoformat(),

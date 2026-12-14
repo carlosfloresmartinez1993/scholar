@@ -22,7 +22,7 @@ from app.models import (
     ScholarshipStatus,
     Student,
 )
-from app.models.common import utcnow
+from app.core.clock import local_today
 
 
 async def charge_paid_amount(session: AsyncSession, charge_id: uuid.UUID) -> float:
@@ -133,7 +133,7 @@ async def student_charges_public(session: AsyncSession, student_id: uuid.UUID) -
 
 async def overdue_balance(session: AsyncSession, student_id: uuid.UUID, today: date | None = None) -> float:
     """RF-T07: sum of unpaid net amounts past due date."""
-    today = today or utcnow().date()
+    today = today or local_today()
     charges = (
         await session.exec(
             select(Charge).where(
@@ -244,7 +244,7 @@ async def students_debt_map(
     """
     if not student_ids:
         return {}
-    today = today or utcnow().date()
+    today = today or local_today()
     totals = dict(
         (
             await session.exec(
@@ -276,7 +276,7 @@ def overdue_debtor_ids_select(today: date | None = None):
     `Student.id.in_(...)`: the filter has to run BEFORE the list's LIMIT, or
     "solo con adeudo" would only be true of whichever page happened to load.
     """
-    today = today or utcnow().date()
+    today = today or local_today()
     return _open_balance_by_student(
         overdue_before=today, nonzero_only=True, ids_only=True
     )
@@ -344,7 +344,7 @@ async def apply_late_fees(
     Returns the number of late fees created. Caller commits."""
     if institution.late_fee_pct <= 0:
         return 0
-    today = today or utcnow().date()
+    today = today or local_today()
     cutoff = today - timedelta(days=institution.late_fee_grace_days)
     overdue = (
         await session.exec(
@@ -629,7 +629,7 @@ async def term_billing_summary(session: AsyncSession) -> list[dict]:
 
 async def scholarship_metrics(session: AsyncSession, today: date | None = None) -> dict:
     """RF-T reports: #/‰ becados and beca aplicada acumulada al día (mes/cuatrimestre)."""
-    today = today or utcnow().date()
+    today = today or local_today()
     active_students = (
         await session.exec(
             select(func.count()).select_from(Student).where(Student.status == "activo")
@@ -691,7 +691,7 @@ async def build_account_statement(session: AsyncSession, student_id: uuid.UUID):
     )
     total_paid = round(sum(p.amount for p in payments if not p.cancelled), 2)
     pending = [c for c in active if c.balance > 0]
-    today = utcnow().date()
+    today = local_today()
     upcoming = [c.due_date for c in pending if c.due_date >= today]
     payment_pubs = [PaymentPublic.model_validate(p, from_attributes=True) for p in payments]
     if payments:

@@ -2,7 +2,7 @@
 grades, pagos, becas, documents…), by who did it, by kind of movement, by dates
 and by text; and each row says which alumno it was about."""
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import date
 
 from sqlalchemy import and_, false, or_
 from sqlmodel import func, select
@@ -24,6 +24,7 @@ from app.models import (
     StudentPlanEnrollment,
     SubjectEnrollment,
 )
+from app.core.clock import day_end_utc, day_start_utc
 
 # kind of movement → the actions it covers (an action matches by prefix)
 CATEGORIES: dict[str, tuple[str, list[str]]] = {
@@ -137,9 +138,9 @@ async def search_audit(
     if category in CATEGORIES:
         query = query.where(or_(*[AuditLog.action.startswith(p) for p in CATEGORIES[category][1]]))  # type: ignore[attr-defined]
     if date_from is not None:
-        query = query.where(AuditLog.created_at >= datetime.combine(date_from, time.min))
+        query = query.where(AuditLog.created_at >= day_start_utc(date_from))
     if date_to is not None:
-        query = query.where(AuditLog.created_at < datetime.combine(date_to + timedelta(days=1), time.min))
+        query = query.where(AuditLog.created_at < day_end_utc(date_to))
     if text.strip():
         query = query.where(AuditLog.detail.ilike(f"%{text.strip()}%"))  # type: ignore[union-attr]
     total = (await session.exec(select(func.count()).select_from(query.subquery()))).one()

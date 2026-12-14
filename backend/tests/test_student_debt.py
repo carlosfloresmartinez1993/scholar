@@ -1,15 +1,16 @@
 """Adeudo column on the students list (?with_debt) and the debtors filter
 (?only_debtors): the figures must equal the statement's, and the filter must run
 before the LIMIT."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 from httpx import AsyncClient
 
+from app.core.clock import local_today
 from tests.conftest import login
 from tests.test_academic_flow import CURP_A, CURP_B
 from tests.test_treasury_documents import make_student
 
-TODAY = date.today()
+TODAY = local_today()
 PAST = (TODAY - timedelta(days=30)).isoformat()
 FUTURE = (TODAY + timedelta(days=30)).isoformat()
 

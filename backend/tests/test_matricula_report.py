@@ -1,10 +1,11 @@
 """Reporte de matrícula: activos (por estatus), dados de baja e inscritos en un ciclo,
 con filtros por plantel, nivel, carrera, cuatrimestre y grupo, y su Excel."""
 import io
-from datetime import date, timedelta
+from datetime import timedelta
 
 from openpyxl import load_workbook
 
+from app.core.clock import local_today
 from tests.conftest import login
 from tests.test_academic_flow import CURP_A, CURP_B, build_catalog
 from tests.test_treasury_documents import make_student
@@ -65,7 +66,7 @@ async def test_activos_with_their_group(client, seed):
 
 async def test_bajas_in_a_date_range(client, seed):
     await _setup(client, seed)
-    today = date.today()
+    today = local_today()
     rows = (await client.get(
         f"{API}/reports/matricula?view=bajas&date_from={today}&date_to={today}")).json()
     assert len(rows) == 1

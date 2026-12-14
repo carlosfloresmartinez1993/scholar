@@ -15,7 +15,7 @@ Filters by plantel, nivel, carrera, cuatrimestre and grupo apply to the group of
 each row. Recognition groups (internal) and «materia en otro grupo» never count.
 """
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import date
 
 from fastapi import HTTPException
 from sqlmodel import select
@@ -37,6 +37,7 @@ from app.models import (
 )
 from app.services.academics import internal_group_clause
 from app.services.report_export import Column
+from app.core.clock import day_end_utc, day_start_utc, local_date, local_today
 
 VIEWS = ("estatus", "bajas", "inscritos")
 STATUS_LABELS = {
@@ -178,7 +179,7 @@ async def matricula_report(
     filters = {"campus_id": campus_id, "level": level, "program_id": program_id,
                "period_number": period_number, "group_id": group_id}
     cat = await _Catalog().load(session)
-    today = date.today()
+    today = local_today()
 
     def in_scope(campus: uuid.UUID) -> bool:
         return scope is None or campus in scope
@@ -222,10 +223,10 @@ async def matricula_report(
             StudentStatusChange.to_status.in_(["baja_temporal", "baja_definitiva"])  # type: ignore[attr-defined]
         )
         if date_from:
-            query = query.where(StudentStatusChange.changed_at >= datetime.combine(date_from, time.min))
+            query = query.where(StudentStatusChange.changed_at >= day_start_utc(date_from))
         if date_to:
             query = query.where(
-                StudentStatusChange.changed_at < datetime.combine(date_to + timedelta(days=1), time.min)
+                StudentStatusChange.changed_at < day_end_utc(date_to)
             )
         leaves = [(c.student_id, c, c.to_status) for c in (
             await session.exec(query.order_by(StudentStatusChange.changed_at))  # type: ignore[arg-type]
@@ -251,7 +252,7 @@ async def matricula_report(
             if not _keep(group, cat, {**filters, "campus_id": None}):
                 continue
             row = _row(student, group, cat, today)
-            row["leave_date"] = log.changed_at.date().isoformat()
+            row["leave_date"] = local_date(log.changed_at).isoformat()
             row["leave_kind"] = kind
             row["reason"] = log.reason
             row["actor"] = log.changed_by

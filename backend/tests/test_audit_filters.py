@@ -1,7 +1,8 @@
 """Auditoría con filtros: everything about one alumno (their ficha, materias,
 calificaciones…), by kind of movement, by who did it, by text and dates."""
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.core.clock import local_today
 from tests.conftest import login
 from tests.test_academic_flow import CURP_A, CURP_B, build_catalog
 from tests.test_treasury_documents import make_student
@@ -42,7 +43,7 @@ async def test_audit_filters(client, seed):
     assert len(bajas) == 1 and bajas[0]["student"]["id"] == otro["id"]
 
     assert (await client.get(f"{API}/audit", params={"actor": "nadie@"})).json() == []
-    tomorrow = (date.today() + timedelta(days=2)).isoformat()
+    tomorrow = (local_today() + timedelta(days=2)).isoformat()
     assert (await client.get(f"{API}/audit", params={"date_from": tomorrow})).json() == []
     two = await client.get(f"{API}/audit", params={"limit": 2})
     assert len(two.json()) == 2 and int(two.headers["x-total-count"]) > 2

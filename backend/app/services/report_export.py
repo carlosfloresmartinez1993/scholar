@@ -5,8 +5,8 @@ same rows, so what is downloaded is always what the screen shows. The PDF leaves
 out the long columns (``pdf=False``) to fit a landscape letter page.
 """
 import io
+from app.core.clock import local_today
 from dataclasses import dataclass
-from datetime import date
 
 from fastapi.responses import Response
 
@@ -88,7 +88,7 @@ def table_pdf(title: str, subtitle: str, columns: list[Column], rows: list[dict]
     pdf.set_margins(10, 10, 10)
     pdf.set_auto_page_break(True, margin=12)
     pdf.alias_nb_pages()
-    generated = date.today().strftime("%d/%m/%Y")
+    generated = local_today().strftime("%d/%m/%Y")
 
     def footer():
         pdf.set_y(-10)

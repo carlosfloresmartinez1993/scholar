@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["local", "development", "production"] = "local"
     # cycle promotion: bill reinscripción this many days before a term's start_date
     PROMOTION_LEAD_DAYS: int = 15
+    # la hora de la institución: «hoy», los filtros por día y las fechas que se
+    # muestran van en esta zona (los registros se guardan en UTC)
+    LOCAL_TIMEZONE: str = "America/Tijuana"
 
     BACKEND_CORS_ORIGINS: Annotated[list[AnyUrl] | str, BeforeValidator(parse_cors)] = []
 

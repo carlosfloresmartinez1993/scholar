@@ -2,6 +2,7 @@
 // folio and data never change on reprint). Same approach as the kárdex: HTML in a
 // hidden iframe and window.print() — «Guardar como PDF» gives the PDF.
 import { fetchCampusLogo } from "@/lib/campus-logo";
+import { localDayISO } from "@/lib/format";
 
 export interface ConstanciaPayload {
   alumno: string;
@@ -75,7 +76,7 @@ function html(d: ConstanciaPayload, folio: string, issuedAt: string, logo: strin
   const ord = d.cuatrimestre ? ORDINALS[d.cuatrimestre] ?? `${d.cuatrimestre}.º` : "";
   const programa = d.programa ?? "";
   const signers = d.firmantes?.length ? d.firmantes : [{ nombre: "", cargo: "Dirección del plantel" }];
-  const issued = longDate(issuedAt.slice(0, 10));
+  const issued = longDate(localDayISO(issuedAt));
   return `
     <header>
       <img class="logo" src="${logo}" alt="Logo">

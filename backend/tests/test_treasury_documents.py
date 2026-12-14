@@ -1,14 +1,15 @@
 """Treasury flow (RF-T01…T10), debt blocking of documents (RF-T07) and folio
 sequences (RF-D05), plus attendance right-to-exam (RF-A02) and the integration
 API key (RT-11)."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 from httpx import AsyncClient
 
+from app.core.clock import local_today
 from tests.conftest import login
 from tests.test_academic_flow import CURP_A, build_catalog
 
-TODAY = date.today()
+TODAY = local_today()
 
 
 async def make_student(client: AsyncClient, campus_id: str, curp: str = CURP_A) -> dict:

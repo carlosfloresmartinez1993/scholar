@@ -1,8 +1,9 @@
 """Reglamento: a student moves on to the next cuatrimestre with up to N failed
 subjects of the one that ends (Configuración → Académico). Seriación still applies:
 a next subject that needs a failed one is left out."""
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.core.clock import local_today
 from tests.conftest import login
 from tests.test_academic_flow import CURP_A, CURP_B, build_catalog
 from tests.test_treasury_documents import make_student
@@ -29,7 +30,7 @@ async def _setup(client, seed):
     group1 = (await client.post(f"{API}/catalog/groups", json={
         "code": "LD-1B", "period_number": 1, "plan_version_id": plan_id,
         "term_id": term1["id"]})).json()
-    today = date.today()
+    today = local_today()
     term2 = (await client.post(f"{API}/catalog/terms", json={
         "name": "2027-1 ENE-ABR", "period_type": "cuatrimestral",
         "start_date": (today + timedelta(days=5)).isoformat(),
