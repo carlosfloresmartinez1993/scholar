@@ -15,7 +15,8 @@ def capture_emails(monkeypatch):
     def fake_send_email(*, to: str, subject: str, html: str) -> None:
         sent.append({"to": to, "subject": subject, "html": html})
 
-    monkeypatch.setattr("app.api.routes.students.send_email", fake_send_email)
+    for module in ("profile", "intake"):  # portal access and the inscripción send it
+        monkeypatch.setattr(f"app.api.routes.students.{module}.send_email", fake_send_email)
     return sent
 
 
