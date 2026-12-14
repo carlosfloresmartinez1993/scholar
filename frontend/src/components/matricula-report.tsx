@@ -78,7 +78,7 @@ const VIEW_TITLES: Record<View, string> = {
 
 const VIEW_HINTS: Record<View, string> = {
   activos: "Los alumnos que están cursando, con el grupo en el que están.",
-  bajas: "Cada baja temporal o definitiva registrada en las fechas que elijas, con su motivo.",
+  bajas: "Cada baja registrada en las fechas que elijas, con su motivo.",
   inscritos:
     "Todos los que tuvieron grupo en el ciclo, aunque después se hayan dado de baja.",
   estatus: "Los alumnos en el estatus que elijas; los que ya no cursan muestran su último grupo.",
@@ -96,7 +96,7 @@ function defaultTerm(terms: Term[]): string {
 export function MatriculaReport({ view }: { view: View }) {
   const levelLabel = useLevelLabel();
   const { campusId } = useCampus();
-  const [status, setStatus] = useState<string>("baja_definitiva");
+  const [status, setStatus] = useState<string>("baja");
   const [range, setRange] = useState<DateRange>(() => presetRange("mes"));
   const [termChoice, setTermChoice] = useState("");
   const [level, setLevel] = useState(ALL);
@@ -251,10 +251,9 @@ export function MatriculaReport({ view }: { view: View }) {
               }}
               options={[
                 { value: ALL, label: "Todos" },
-                ...Object.entries(STUDENT_STATUS_LABELS).map(([value, label]) => ({
-                  value,
-                  label,
-                })),
+                { value: "activo", label: STUDENT_STATUS_LABELS.activo },
+                { value: "baja", label: "Baja" },
+                { value: "egresado", label: STUDENT_STATUS_LABELS.egresado },
               ]}
             />
           )}
@@ -368,7 +367,6 @@ export function MatriculaReport({ view }: { view: View }) {
                     {view === "bajas" && (
                       <>
                         <TableHead>Fecha</TableHead>
-                        <TableHead>Baja</TableHead>
                         <TableHead>Motivo</TableHead>
                       </>
                     )}
@@ -413,9 +411,6 @@ export function MatriculaReport({ view }: { view: View }) {
                         <>
                           <TableCell className="whitespace-nowrap text-sm">
                             {r.leave_date ? formatDate(r.leave_date) : ""}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {r.leave_kind === "baja_definitiva" ? "Definitiva" : "Temporal"}
                           </TableCell>
                           <TableCell className="max-w-64 text-sm">{r.reason}</TableCell>
                         </>

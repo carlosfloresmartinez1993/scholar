@@ -170,7 +170,7 @@ const BASE_REPORTS: ReportDef[] = [
     title: "Bajas",
     description: "Quién se dio de baja en unas fechas y por qué motivo.",
     icon: UserMinus,
-    keywords: "baja temporal definitiva desercion deserción motivo",
+    keywords: "baja desercion deserción motivo decisión propia adeudo indisciplina",
     render: () => <MatriculaReport view="bajas" />,
   },
   {

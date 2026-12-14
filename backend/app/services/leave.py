@@ -36,6 +36,9 @@ from app.services.treasury import build_account_statement
 
 ON_LEAVE = (StudentStatus.baja_temporal, StudentStatus.baja_definitiva)
 LEAVE_KINDS = {"temporal": StudentStatus.baja_temporal, "definitiva": StudentStatus.baja_definitiva}
+# INUE registra una sola «Baja» (se guarda como baja_temporal: siempre puede reingresar)
+# con uno de estos motivos
+LEAVE_REASONS = ("Decisión propia", "Adeudo", "Indisciplina")
 
 
 def _status(student: Student) -> str:
@@ -88,8 +91,9 @@ async def apply_leave(session: AsyncSession, actor: str, student: Student, kind:
     if new is None:
         raise HTTPException(status_code=422, detail="La baja debe ser temporal o definitiva")
     reason = reason.strip()
-    if not reason:
-        raise HTTPException(status_code=422, detail="Escribe el motivo de la baja")
+    if reason not in LEAVE_REASONS:
+        raise HTTPException(status_code=422,
+                            detail="Elige el motivo de la baja: " + ", ".join(LEAVE_REASONS))
     old = _status(student)
     await record_status_change(session, student, old, new, actor=actor, reason=reason)
     student.status = new

@@ -1,11 +1,11 @@
 // «Dar de baja» y «Reingresar» paso a paso, from the student's header. The baja
-// asks for the type and motivo and says what it changes before confirming; the
+// asks for the motivo (one of three) and says what it changes before confirming; the
 // reingreso shows where the student left off and reactivates and enrolls them in
 // one act (alumno siempre con grupo).
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { api, ApiError, withCapacityConfirm } from "@/api/client";
 import type { Student } from "@/api/types";
 import { formatMoney } from "@/lib/format";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -63,6 +64,9 @@ function refreshStudent(queryClient: ReturnType<typeof useQueryClient>) {
 
 // --- Dar de baja ---------------------------------------------------------------
 
+// los mismos que acepta el servidor (leave.LEAVE_REASONS)
+const LEAVE_REASONS = ["Decisión propia", "Adeudo", "Indisciplina"] as const;
+
 interface LeavePreview {
   group: GroupInfo | null;
   subjects_in_course: string[];
@@ -82,12 +86,10 @@ export function LeaveWizard({
 }) {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
-  const [kind, setKind] = useState<"temporal" | "definitiva">("temporal");
   const [reason, setReason] = useState("");
   useEffect(() => {
     if (open) {
       setStep(0);
-      setKind("temporal");
       setReason("");
     }
   }, [open]);
@@ -102,11 +104,11 @@ export function LeaveWizard({
     mutationFn: () =>
       api<Student>(`/students/${student.id}/baja`, {
         method: "POST",
-        body: JSON.stringify({ kind, reason }),
+        body: JSON.stringify({ reason }),
       }),
     onSuccess: () => {
       refreshStudent(queryClient);
-      toast.success(kind === "temporal" ? "Baja temporal registrada" : "Baja definitiva registrada");
+      toast.success("Baja registrada");
       onOpenChange(false);
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "No se pudo registrar la baja"),
@@ -119,7 +121,7 @@ export function LeaveWizard({
           <DialogTitle>Dar de baja a {student.full_name}</DialogTitle>
           <DialogDescription asChild>
             <div>
-            <Steps labels={["Tipo y motivo", "Qué va a pasar"]} current={step} />
+            <Steps labels={["Motivo", "Qué va a pasar"]} current={step} />
             </div>
           </DialogDescription>
         </DialogHeader>
@@ -127,37 +129,19 @@ export function LeaveWizard({
         {step === 0 ? (
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <Label>Tipo de baja</Label>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(
-                  [
-                    ["temporal", "Baja temporal", "Deja de estudiar por un tiempo y puede regresar."],
-                    ["definitiva", "Baja definitiva", "Ya no continuará sus estudios."],
-                  ] as const
-                ).map(([value, title, hint]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setKind(value)}
-                    className={cn(
-                      "rounded-md border p-3 text-left text-sm transition-colors",
-                      kind === value ? "border-primary bg-primary/5" : "hover:bg-muted",
-                    )}
-                  >
-                    <div className="font-semibold">{title}</div>
-                    <div className="text-muted-foreground">{hint}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="leave-reason">Motivo</Label>
-              <Textarea
-                id="leave-reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Ej. cambio de ciudad, motivos económicos, salud…"
-              />
+              <Label htmlFor="leave-reason">Motivo de la baja</Label>
+              <Select value={reason} onValueChange={setReason}>
+                <SelectTrigger id="leave-reason" className="w-full">
+                  <SelectValue placeholder="Elige el motivo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LEAVE_REASONS.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <p className="text-xs text-muted-foreground">
                 Queda en la Historia del alumno y en Auditoría.
               </p>
@@ -204,11 +188,9 @@ export function LeaveWizard({
                 <li>
                   <b>Kárdex e historial:</b> se conservan completos.
                 </li>
-                {kind === "temporal" && (
-                  <li className="text-muted-foreground">
-                    Cuando regrese, usa «Reingresar» en su ficha.
-                  </li>
-                )}
+                <li className="text-muted-foreground">
+                  Si regresa, usa «Reingresar» en su ficha.
+                </li>
               </ul>
             )}
             <DialogFooter className="gap-2">
@@ -221,11 +203,7 @@ export function LeaveWizard({
                 disabled={apply.isPending || !preview}
                 onClick={() => apply.mutate()}
               >
-                {apply.isPending
-                  ? "Registrando…"
-                  : kind === "temporal"
-                    ? "Dar de baja temporal"
-                    : "Dar de baja definitiva"}
+                {apply.isPending ? "Registrando…" : "Dar de baja"}
               </Button>
             </DialogFooter>
           </div>
@@ -369,12 +347,6 @@ export function ReturnWizard({
           <Skeleton className="h-48 w-full" />
         ) : step === 0 ? (
           <div className="grid gap-4 text-sm">
-            {proposal.status === "baja_definitiva" && (
-              <p className="flex items-start gap-2 rounded-md border border-amber-400/60 bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                Tiene baja definitiva. Reingrésalo solo si la institución lo autorizó.
-              </p>
-            )}
             <div className="rounded-md border bg-muted/30 px-4 py-3">
               {proposal.last_group ? (
                 <>

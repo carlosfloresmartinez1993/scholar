@@ -29,7 +29,7 @@ async def _setup(client, seed):
     c = (await client.post(f"{API}/students", json={
         "curp": CURP_C, "full_name": "José López", "campus_id": campus_id})).json()
     r = await client.post(f"{API}/students/{b['id']}/baja",
-                          json={"kind": "temporal", "reason": "Cambio de ciudad"})
+                          json={"kind": "temporal", "reason": "Decisión propia"})
     assert r.status_code == 200, r.text
     return catalog, a, b, c
 
@@ -57,6 +57,9 @@ async def test_activos_with_their_group(client, seed):
     ana = (await client.get(f"{API}/reports/matricula?status=baja_temporal")).json()
     assert [(r["full_name"], r["group"], r["sex"], r["control_number"]) for r in ana] == [
         ("Ana Gómez", "LD-1A", "F", "NC-7")]
+    # «Baja» (one choice on screen) covers both kinds stored
+    assert [r["full_name"] for r in (await client.get(f"{API}/reports/matricula?status=baja")).json()] == [
+        "Ana Gómez"]
     assert (await client.get(f"{API}/reports/matricula?status=otro")).status_code == 422
 
 
@@ -68,7 +71,7 @@ async def test_bajas_in_a_date_range(client, seed):
     assert len(rows) == 1
     row = rows[0]
     assert row["full_name"] == "Ana Gómez" and row["leave_kind"] == "baja_temporal"
-    assert row["reason"] == "Cambio de ciudad" and row["group"] == "LD-1A"
+    assert row["reason"] == "Decisión propia" and row["group"] == "LD-1A"
     assert row["leave_date"] == today.isoformat()
     tomorrow = today + timedelta(days=1)
     assert (await client.get(

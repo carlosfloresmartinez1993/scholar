@@ -36,7 +36,7 @@ from app.models import (
 )
 from app.models.common import utcnow
 from app.services import audit
-from app.services.academics import attendance_summary
+from app.services.academics import attendance_summaries
 from app.services.email import send_email
 from app.services.files import save_upload
 
@@ -190,9 +190,10 @@ async def attendance_report(
             await session.exec(select(Student).where(Student.id.in_(student_ids)))
         ).all()
     }
+    summaries = await attendance_summaries(session, group_subject_id, list(student_ids))
     out = []
     for student_id in student_ids:
-        summary = await attendance_summary(session, student_id, group_subject_id)
+        summary = summaries[student_id]
         student = students.get(student_id)
         summary["student_name"] = student.full_name if student else ""
         summary["enrollment_number"] = student.enrollment_number if student else ""

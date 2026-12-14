@@ -14,10 +14,10 @@ async def test_baja_reingreso_and_egreso_are_recorded(client, seed):
     sid = student["id"]
     today = date.today().isoformat()
 
-    await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Cambio de ciudad"})
+    await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Decisión propia"})
     bajas = (await client.get(
         f"{API}/reports/matricula?view=bajas&date_from={today}&date_to={today}")).json()
-    assert [(r["leave_kind"], r["reason"]) for r in bajas] == [("baja_temporal", "Cambio de ciudad")]
+    assert [(r["leave_kind"], r["reason"]) for r in bajas] == [("baja_temporal", "Decisión propia")]
 
     back = await client.post(f"{API}/students/{sid}/reingreso", json={"note": "Regresa a clases"})
     assert back.status_code == 200, back.text

@@ -48,8 +48,8 @@ export const EVALUATION_KIND_LABELS: Record<EvaluationKind, string> = {
 
 export const STUDENT_STATUS_LABELS: Record<StudentStatus, string> = {
   activo: "Activo",
-  baja_temporal: "Baja temporal",
-  baja_definitiva: "Baja definitiva",
+  baja_temporal: "Baja",
+  baja_definitiva: "Baja",
   egresado: "Egresado",
 };
 

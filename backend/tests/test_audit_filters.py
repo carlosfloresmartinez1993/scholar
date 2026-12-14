@@ -23,14 +23,14 @@ async def test_audit_filters(client, seed):
     fix = await client.post(f"{API}/grades/subject-enrollments/{se['id']}/correct",
                             json={"final_grade": 9, "reason": "Error de captura del acta"})
     assert fix.status_code == 200, fix.text
-    await client.post(f"{API}/students/{otro['id']}/baja", json={"kind": "temporal", "reason": "Trabajo"})
+    await client.post(f"{API}/students/{otro['id']}/baja", json={"kind": "temporal", "reason": "Decisión propia"})
 
     # everything about Fulano, and only about him: his alta, his inscripción, the correction
     about = (await client.get(f"{API}/audit", params={"student_id": fulano["id"]})).json()
     actions = {e["action"] for e in about}
     assert {"student.created", "group_enrollment.created", "subject_enrollment.corrected"} <= actions
     assert all(e["student"]["id"] == fulano["id"] for e in about)
-    assert "Trabajo" not in " ".join(e["detail"] or "" for e in about)
+    assert "Decisión propia" not in " ".join(e["detail"] or "" for e in about)
 
     # quién corrigió la calificación de Fulano
     grades = (await client.get(f"{API}/audit", params={
@@ -38,7 +38,7 @@ async def test_audit_filters(client, seed):
     assert [e["action"] for e in grades] == ["subject_enrollment.corrected"]
     assert grades[0]["actor"] == "admin@inue.edu.mx"
 
-    bajas = (await client.get(f"{API}/audit", params={"category": "alumnos", "text": "Trabajo"})).json()
+    bajas = (await client.get(f"{API}/audit", params={"category": "alumnos", "text": "Decisión propia"})).json()
     assert len(bajas) == 1 and bajas[0]["student"]["id"] == otro["id"]
 
     assert (await client.get(f"{API}/audit", params={"actor": "nadie@"})).json() == []

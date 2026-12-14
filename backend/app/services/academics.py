@@ -505,45 +505,58 @@ async def student_kardex(
     }
 
 
-async def attendance_summary(
-    session: AsyncSession, student_id: uuid.UUID, group_subject_id: uuid.UUID
-) -> dict:
-    """RF-A05/A02: attendance % for a student in a subject and right-to-exam flag.
+async def attendance_summaries(
+    session: AsyncSession, group_subject_id: uuid.UUID, student_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, dict]:
+    """RF-A05/A02: attendance % and right-to-exam of several students in a subject,
+    in a fixed number of queries however many students the group has.
     presente/retardo/justificado/participacion count as attended."""
-    total = (
+    total = int((
         await session.exec(
             select(func.count(ClassSession.id)).where(
                 ClassSession.group_subject_id == group_subject_id
             )
         )
-    ).one()
-    attended = (
-        await session.exec(
-            select(func.count(AttendanceRecord.id))
-            .join(ClassSession, ClassSession.id == AttendanceRecord.session_id)
-            .where(
-                ClassSession.group_subject_id == group_subject_id,
-                AttendanceRecord.student_id == student_id,
-                AttendanceRecord.status != AttendanceStatus.falta,
+    ).one())
+    attended: dict = {}
+    if student_ids:
+        attended = dict((
+            await session.exec(
+                select(AttendanceRecord.student_id, func.count(AttendanceRecord.id))
+                .join(ClassSession, ClassSession.id == AttendanceRecord.session_id)
+                .where(
+                    ClassSession.group_subject_id == group_subject_id,
+                    AttendanceRecord.student_id.in_(student_ids),  # type: ignore[attr-defined]
+                    AttendanceRecord.status != AttendanceStatus.falta,
+                )
+                .group_by(AttendanceRecord.student_id)
             )
-        )
-    ).one()
-    total, attended = int(total), int(attended)
-    pct = round(attended / total * 100, 1) if total else 100.0
-
+        ).all())
     group_subject = await session.get(GroupSubject, group_subject_id)
     group = await session.get(Group, group_subject.group_id) if group_subject else None
     plan = await session.get(PlanVersion, group.plan_version_id) if group else None
     min_pct = plan.min_attendance_pct if plan else 80.0
-    return {
-        "student_id": str(student_id),
-        "group_subject_id": str(group_subject_id),
-        "sessions": total,
-        "attended": attended,
-        "attendance_pct": pct,
-        "min_attendance_pct": min_pct,
-        "right_to_exam": pct >= min_pct,
-    }
+    out = {}
+    for student_id in student_ids:
+        came = int(attended.get(student_id, 0))
+        pct = round(came / total * 100, 1) if total else 100.0
+        out[student_id] = {
+            "student_id": str(student_id),
+            "group_subject_id": str(group_subject_id),
+            "sessions": total,
+            "attended": came,
+            "attendance_pct": pct,
+            "min_attendance_pct": min_pct,
+            "right_to_exam": pct >= min_pct,
+        }
+    return out
+
+
+async def attendance_summary(
+    session: AsyncSession, student_id: uuid.UUID, group_subject_id: uuid.UUID
+) -> dict:
+    """Attendance % and right-to-exam of one student in a subject."""
+    return (await attendance_summaries(session, group_subject_id, [student_id]))[student_id]
 
 
 async def _find_plan_enrollment(

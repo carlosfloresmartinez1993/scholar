@@ -31,6 +31,7 @@ from app.models import (
     Program,
     Rvoe,
     Student,
+    StudentStatus,
     StudentStatusChange,
     Term,
 )
@@ -40,8 +41,8 @@ from app.services.report_export import Column
 VIEWS = ("estatus", "bajas", "inscritos")
 STATUS_LABELS = {
     "activo": "Activo",
-    "baja_temporal": "Baja temporal",
-    "baja_definitiva": "Baja definitiva",
+    "baja_temporal": "Baja",
+    "baja_definitiva": "Baja",
     "egresado": "Egresado",
 }
 SEX_LABELS = {"F": "Mujer", "M": "Hombre"}
@@ -264,9 +265,13 @@ async def matricula_report(
     if campus_id:
         query = query.where(Student.campus_id == campus_id)
     if status:
-        if status not in STATUS_LABELS:
+        if status == "baja":  # la pantalla muestra una sola «Baja»
+            query = query.where(Student.status.in_(  # type: ignore[attr-defined]
+                [StudentStatus.baja_temporal, StudentStatus.baja_definitiva]))
+        elif status not in STATUS_LABELS:
             raise HTTPException(status_code=422, detail="Estatus desconocido")
-        query = query.where(Student.status == status)
+        else:
+            query = query.where(Student.status == status)
     students = (await session.exec(query)).all()
     last = await _last_groups(session, [s.id for s in students])
     rows = []
@@ -303,7 +308,6 @@ _EXTRA = {
                   Column("enrollment_status", "Situación en el grupo", 16, pdf_width=16,
                          pdf_label="En el grupo")],
     "bajas": [Column("leave_date", "Fecha de baja", 11, pdf_width=14, pdf_label="Fecha"),
-              Column("leave_kind", "Tipo de baja", 14, pdf_width=16, pdf_label="Baja"),
               Column("reason", "Motivo", 40, pdf_width=34),
               Column("actor", "Registró", 24, pdf=False)],
 }
@@ -312,7 +316,6 @@ _BAJAS_PDF_HIDDEN = {"sex", "age", "campus"}
 _VALUE_LABELS = {
     "sex": SEX_LABELS,
     "status": STATUS_LABELS,
-    "leave_kind": STATUS_LABELS,
     "kind": {"nuevo_ingreso": "Nuevo ingreso", "reinscripcion": "Reinscripción"},
     "enrollment_status": {"activa": "Inscrito", "baja": "Salió del grupo"},
 }

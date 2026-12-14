@@ -32,8 +32,8 @@ from app.services.academics import current_group, recognition_kind
 
 STATUS_LABELS = {
     "activo": "Activo",
-    "baja_temporal": "Baja temporal",
-    "baja_definitiva": "Baja definitiva",
+    "baja_temporal": "Baja",
+    "baja_definitiva": "Baja",
     "egresado": "Egresado",
 }
 RECOGNITION_LABELS = {"eq": "equivalencia", "rev": "revalidación", "conv": "convalidación"}

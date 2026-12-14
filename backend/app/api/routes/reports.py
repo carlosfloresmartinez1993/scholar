@@ -101,7 +101,7 @@ async def matricula_file(
         )
         title = f"Alumnos dados de baja {rango}".strip()
     else:
-        label = STATUS_LABELS.get(status or "", "")
+        label = "Baja" if status == "baja" else STATUS_LABELS.get(status or "", "")
         title = f"Alumnos con estatus «{label}»" if label else "Alumnos (todos los estatus)"
     levels = {lv.code: lv.name for lv in (await session.exec(select(EducationLevel))).all()}
     columns, shown = matricula_table(rows, view, levels)

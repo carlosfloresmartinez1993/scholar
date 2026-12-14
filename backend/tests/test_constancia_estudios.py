@@ -41,7 +41,7 @@ async def test_constancia_de_estudios(client, seed):
     no_group = await client.post(f"{API}/documents/issue", json={
         "student_id": loose["id"], "kind": "constancia_estudios"})
     assert no_group.status_code == 409
-    await client.post(f"{API}/students/{student['id']}/baja", json={"kind": "temporal", "reason": "x"})
+    await client.post(f"{API}/students/{student['id']}/baja", json={"kind": "temporal", "reason": "Indisciplina"})
     on_leave = await client.post(f"{API}/documents/issue", json={
         "student_id": student["id"], "kind": "constancia_estudios"})
     assert on_leave.status_code == 409

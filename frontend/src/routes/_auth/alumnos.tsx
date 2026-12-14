@@ -6,7 +6,7 @@ import { useDebouncedValue } from "@/lib/use-debounced";
 import { Paginator, usePageState } from "@/components/paginator";
 import { apiPage, api } from "@/api/client";
 import { queryKeys } from "@/api/query-keys";
-import type { Campus, Student, StudentStatus, UserPublic } from "@/api/types";
+import type { Campus, Student, UserPublic } from "@/api/types";
 import { formatDate, formatMoney, STUDENT_STATUS_LABELS } from "@/lib/format";
 import { StudentAvatar } from "@/components/student-avatar";
 import { StudentStatusBadge } from "@/components/student-status-badge";
@@ -91,7 +91,7 @@ function AlumnosPage() {
   const [statusFilter, setStatusFilter] = usePersistedState<string>(
     "alumnos-filters-v1:status",
     "all",
-    (v) => v === "all" || (typeof v === "string" && v in STUDENT_STATUS_LABELS),
+    (v) => v === "all" || v === "activo" || v === "baja" || v === "egresado",
   );
 
   // paged by the server: every filter goes in the request, and the total comes
@@ -157,11 +157,9 @@ function AlumnosPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos los estatus</SelectItem>
-            {(Object.keys(STUDENT_STATUS_LABELS) as StudentStatus[]).map((s) => (
-              <SelectItem key={s} value={s}>
-                {STUDENT_STATUS_LABELS[s]}
-              </SelectItem>
-            ))}
+            <SelectItem value="activo">{STUDENT_STATUS_LABELS.activo}</SelectItem>
+            <SelectItem value="baja">Baja</SelectItem>
+            <SelectItem value="egresado">{STUDENT_STATUS_LABELS.egresado}</SelectItem>
           </SelectContent>
         </Select>
 

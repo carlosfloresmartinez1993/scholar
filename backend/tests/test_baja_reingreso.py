@@ -28,7 +28,11 @@ async def test_baja_shows_its_effects_and_needs_a_motivo(client, seed):
 
     no_reason = await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": " "})
     assert no_reason.status_code == 422
-    done = await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Cambio de ciudad"})
+    # the motivo comes from the list: decisión propia, adeudo o indisciplina
+    free = await client.post(f"{API}/students/{sid}/baja", json={"reason": "Cambio de ciudad"})
+    assert free.status_code == 422 and "Adeudo" in free.json()["detail"]
+    # no kind: the screen only says «Baja»
+    done = await client.post(f"{API}/students/{sid}/baja", json={"reason": "Decisión propia"})
     assert done.status_code == 200 and done.json()["status"] == "baja_temporal"
     # only an active student is dado de baja
     again = await client.post(f"{API}/students/{sid}/baja", json={"kind": "definitiva", "reason": "x"})
@@ -36,7 +40,7 @@ async def test_baja_shows_its_effects_and_needs_a_motivo(client, seed):
 
     history = (await client.get(f"{API}/students/{sid}/history")).json()
     baja = next(e for e in history["events"] if e["kind"] == "baja")
-    assert baja["title"] == "Baja temporal" and baja["detail"] == "Motivo: Cambio de ciudad"
+    assert baja["title"] == "Baja" and baja["detail"] == "Motivo: Decisión propia"
 
 
 async def test_reingreso_in_a_later_cycle_reactivates_and_enrolls(client, seed):
@@ -44,7 +48,7 @@ async def test_reingreso_in_a_later_cycle_reactivates_and_enrolls(client, seed):
     sid = student["id"]
     # not de baja: nothing to return from
     assert (await client.get(f"{API}/students/{sid}/reingreso/proposal")).status_code == 409
-    await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Trabajo"})
+    await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Decisión propia"})
 
     # a cycle later: the old one closes, a new group of 1.º opens
     await client.patch(f"{API}/catalog/terms/{catalog['term']['id']}", json={"is_open": False})
@@ -80,7 +84,7 @@ async def test_reingreso_in_the_group_they_already_have(client, seed):
     """Enrolled in a group of the open cycle while de baja: returning is reactivating."""
     catalog, student = await _student_in_group(client, seed)
     sid = student["id"]
-    await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Salud"})
+    await client.post(f"{API}/students/{sid}/baja", json={"kind": "temporal", "reason": "Adeudo"})
     proposal = (await client.get(f"{API}/students/{sid}/reingreso/proposal")).json()
     assert proposal["open_enrollment"]["code"] == "LD-1A"
     back = await client.post(f"{API}/students/{sid}/reingreso", json={"note": "Alta médica"})

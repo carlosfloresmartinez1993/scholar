@@ -79,7 +79,7 @@ async def test_a_student_de_baja_is_not_promoted(client, seed):
 
     preview = (await client.post(f"{API}/students/promote-cycle?dry_run=true")).json()
     assert {p["matricula"] for p in preview["promoted"]} == {stays["enrollment_number"]}
-    assert any(s["matricula"] == leaves["enrollment_number"] and "de baja definitiva" in s["reason"]
+    assert any(s["matricula"] == leaves["enrollment_number"] and s["reason"] == "de baja"
                for s in preview["skipped"])
     # their history stays: the passed subject is in the kárdex
     kardex = (await client.get(f"{API}/grades/students/{leaves['id']}/kardex-completo")).json()

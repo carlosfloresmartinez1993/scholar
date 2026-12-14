@@ -13,7 +13,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Awaitable, Callable
 
 from fastapi import HTTPException
-from sqlmodel import select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models import (
@@ -666,15 +666,16 @@ async def _desercion(session, scope, q: ReportQuery) -> ReportResult:
         program, generation, start = plans[s.id]
         key = (program, generation)
         a = agg.setdefault(key, {"program": program, "generation": generation, "start": start,
-                                 "total": 0, "activo": 0, "baja_temporal": 0,
-                                 "baja_definitiva": 0, "egresado": 0})
+                                 "total": 0, "activo": 0, "baja": 0, "egresado": 0})
         a["total"] += 1
-        a[_v(s.status)] = a.get(_v(s.status), 0) + 1
+        status = _v(s.status)
+        key_ = "baja" if status.startswith("baja") else status
+        a[key_] = a.get(key_, 0) + 1
     rows = []
     for a in agg.values():
         kept = a["activo"] + a["egresado"]
         a["retention"] = round(100 * kept / a["total"], 1) if a["total"] else 0
-        a["dropout"] = round(100 * (a["baja_temporal"] + a["baja_definitiva"]) / a["total"], 1) \
+        a["dropout"] = round(100 * a["baja"] / a["total"], 1) \
             if a["total"] else 0
         rows.append(a)
     rows.sort(key=lambda r: (r["start"], r["program"]))
@@ -688,9 +689,7 @@ report(ReportSpec(
     [C_PROGRAM, Column("generation", "Generación", 16, pdf_width=16, filter=True),
      Column("total", "Ingresaron", 10, align="C", fmt="number"),
      Column("activo", "Siguen activos", 10, align="C", pdf_label="Activos", fmt="number"),
-     Column("baja_temporal", "Baja temporal", 10, align="C", pdf_label="B. temporal", fmt="number"),
-     Column("baja_definitiva", "Baja definitiva", 10, align="C", pdf_label="B. definitiva",
-            fmt="number"),
+     Column("baja", "Bajas", 10, align="C", fmt="number"),
      Column("egresado", "Egresados", 10, align="C", fmt="number"),
      Column("retention", "Retención", 10, align="C", fmt="pct"),
      Column("dropout", "Deserción", 10, align="C", fmt="pct")],
@@ -930,14 +929,17 @@ async def _ocupacion(session, scope, q: ReportQuery) -> ReportResult:
     counts: dict = defaultdict(lambda: defaultdict(int))
     sexes: dict = defaultdict(lambda: defaultdict(int))
     if groups:
-        for ge, s in (await session.exec(
-            select(GroupEnrollment, Student).join(Student, Student.id == GroupEnrollment.student_id)
+        # the database counts: one row per group, estatus and sexo
+        for group_id, status, sex, n in (await session.exec(
+            select(GroupEnrollment.group_id, GroupEnrollment.status, Student.sex, func.count())
+            .join(Student, Student.id == GroupEnrollment.student_id)
             .where(GroupEnrollment.group_id.in_([g.id for g in groups]),  # type: ignore[attr-defined]
                    GroupEnrollment.subjects_only == False)  # noqa: E712
+            .group_by(GroupEnrollment.group_id, GroupEnrollment.status, Student.sex)
         )).all():
-            counts[ge.group_id][_v(ge.status)] += 1
-            if ge.status == GroupEnrollmentStatus.activa and s.sex:
-                sexes[ge.group_id][_v(s.sex)] += 1
+            counts[group_id][_v(status)] += n
+            if _v(status) == "activa" and sex:
+                sexes[group_id][_v(sex)] += n
     subjects = await _term_subjects(session, scope, term_id)
     no_teacher: dict = defaultdict(int)
     total_subjects: dict = defaultdict(int)

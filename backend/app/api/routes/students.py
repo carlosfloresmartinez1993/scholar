@@ -59,6 +59,7 @@ from app.models import (
     RelativePublic,
     Rvoe,
     Student,
+    StudentStatus,
     StudentCreate,
     StudentPlanEnrollment,
     StudentPublic,
@@ -148,7 +149,10 @@ async def list_students(
         query = query.where(Student.campus_id == campus_id)
     if (match := student_search_clause(q)) is not None:
         query = query.where(match)
-    if status:
+    if status == "baja":  # en pantalla hay una sola «Baja»
+        query = query.where(Student.status.in_(  # type: ignore[attr-defined]
+            [StudentStatus.baja_temporal, StudentStatus.baja_definitiva]))
+    elif status:
         query = query.where(Student.status == status)
     if carrera_of_plan_version_id:
         plan = await session.get(PlanVersion, carrera_of_plan_version_id)
@@ -551,8 +555,8 @@ async def _student_and_group(session, scope, student_id, group_id) -> tuple[Stud
 
 
 class LeaveIn(SQLModel):
-    kind: str  # temporal | definitiva
-    reason: str
+    kind: str = "temporal"  # la pantalla ya no pregunta: toda baja es «Baja»
+    reason: str  # uno de leave.LEAVE_REASONS
 
 
 class ReturnIn(SQLModel):
