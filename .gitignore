@@ -9,3 +9,8 @@ node_modules/
 dist/
 .pytest_cache/
 backend/uploads/
+# pruebas e2e (Playwright): sesiones, reportes y archivos que generan
+frontend/e2e/.auth/
+frontend/e2e/report/
+frontend/e2e/results/
+backend/e2e-uploads/

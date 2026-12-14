@@ -56,6 +56,21 @@ cd ../frontend && pnpm install && pnpm dev                 # :5173 (proxy /api �
 
 Tests: `cd backend && uv run pytest`
 
+Pruebas de punta a punta (un navegador real recorre la app: entrar, buscar alumno,
+inscribir con el asistente, calificar, cobrar en caja, dar de baja y los permisos de
+solo lectura):
+
+```bash
+docker compose up -d db
+cd frontend && pnpm exec playwright install chromium   # solo la primera vez
+pnpm e2e            # ~1 min; pnpm e2e --ui para ver cada paso
+```
+
+Usan su propia base `scholar_e2e` (se vacía en cada corrida), su backend en :8810 y su
+frontend en :5180, así que no tocan los datos locales ni chocan con `pnpm dev`. La
+configuración de prueba está en `frontend/e2e/.env.e2e`; si una prueba falla, la
+captura y el recorrido quedan en `frontend/e2e/results/` y el reporte en `frontend/e2e/report/`.
+
 `.env.local` mínimo:
 
 ```
